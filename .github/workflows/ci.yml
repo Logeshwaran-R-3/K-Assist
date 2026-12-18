@@ -1,12 +1,19 @@
+
 name: CI
+
 on:
   push:
     branches: [main]
   pull_request:
 
 jobs:
+  # -----------------------------------------
+  # JOB 1: Tests, database migration and secrets
+  # -----------------------------------------
   test:
+    name: Tests and Database Validation
     runs-on: ubuntu-latest
+
     services:
       postgres:
         image: postgres:16-alpine
@@ -14,42 +21,76 @@ jobs:
           POSTGRES_USER: kassist
           POSTGRES_PASSWORD: kassist_ci
           POSTGRES_DB: kassist_ci
-        ports: ["5432:5432"]
+        ports:
+          - "5432:5432"
         options: >-
-          --health-cmd "pg_isready -U kassist" --health-interval 5s
-          --health-timeout 3s --health-retries 10
+          --health-cmd "pg_isready -U kassist"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Unit + contract tests (zero-dependency skeleton)
+
+      - name: Unit and contract tests
         run: npm test
+
       - name: Apply T-011 migration on empty Postgres
         env:
           PGPASSWORD: kassist_ci
         run: |
-          psql -h localhost -U kassist -d kassist_ci -v ON_ERROR_STOP=1 -f db/migrations/0001_init.up.sql
-          psql -h localhost -U kassist -d kassist_ci -v ON_ERROR_STOP=1 -c "\dt"
-          psql -h localhost -U kassist -d kassist_ci -v ON_ERROR_STOP=1 -c "SELECT key FROM admin_config ORDER BY key;"
-      - name: Secret scan (fail if obvious credentials committed)
+          psql -h localhost -U kassist -d kassist_ci \
+            -v ON_ERROR_STOP=1 \
+            -f db/migrations/0001_init.up.sql
+
+          psql -h localhost -U kassist -d kassist_ci \
+            -v ON_ERROR_STOP=1 \
+            -c "\dt"
+
+          psql -h localhost -U kassist -d kassist_ci \
+            -v ON_ERROR_STOP=1 \
+            -c "SELECT key FROM admin_config ORDER BY key;"
+
+      - name: Secret scan
         run: |
-          if git ls-files | xargs grep -lE "(AKIA[0-9A-Z]{16}|BEGIN (RSA )?PRIVATE KEY|aws_secret_access_key\s*=\s*[^[:space:]][^[:space:]]+)" 2>/dev/null; then
-            echo "Possible secret committed — failing CI"; exit 1
+          if git ls-files | xargs grep -lE \
+            "(AKIA[0-9A-Z]{16}|BEGIN (RSA )?PRIVATE KEY|aws_secret_access_key\s*=\s*[^[:space:]][^[:space:]]+)" \
+            2>/dev/null; then
+            echo "Possible secret committed — failing CI"
+            exit 1
           fi
-          echo "secret scan clean"
-  environment: dev
-  permissions:
-   contents: read
-   id-token: write
-   steps:
-    - name: Configure AWS credentials
-      uses: aws-actions/configure-aws-credentials@v4
-      with:
+
+          echo "Secret scan clean"
+
+  # -----------------------------------------
+  # JOB 2: AWS OIDC Authentication
+  # -----------------------------------------
+  aws-auth-test:
+    name: Verify AWS OIDC Authentication
+    runs-on: ubuntu-latest
+
+    # Only authenticate from main branch
+    if: github.ref == 'refs/heads/main'
+
+    # Load AWS variables from GitHub dev environment
+    environment: dev
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
-    - name: Verify AWS identity
-      run: aws sts get-caller-identity 
-    
-
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
