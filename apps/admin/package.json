@@ -1,0 +1,9 @@
+{
+  "name": "@kassist/admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Admin console shell (T-014): Admin-role gate + queue list/detail pattern. Static shell in public/; hosted via Amplify after T-AWS-07.",
+  "main": "src/queues.mjs",
+  "scripts": { "test": "node --test test", "serve": "node src/serve.mjs" }
+}

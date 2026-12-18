@@ -14,6 +14,8 @@
 
 ## 1. Project foundation
 
+> **Status (Task 1 executed):** T-010 monorepo + GitHub Actions CI (`.github/workflows/ci.yml`: tests + live-Postgres migration apply + secret scan) ✅ · T-011 `db/migrations/0001_init.{up,down}.sql` (50 tables, seeds, append-only grants; content-checked locally, live-applied in CI) ✅ · T-012 `services/api` skeleton (envelope, `authorize()`, idempotency C-05, audit, outbox) + 6 contract tests ✅ · T-013 `apps/mobile` shell logic (en/ta i18n, offline drafts survive kill, sync queue) + 4 tests ✅ · T-014 `apps/admin` shell (Admin gate, queue list/detail) + 3 tests ✅. `npm test` = 13/13 green. Remaining halves needing external decisions/accounts: CDK provisioning (T-AWS-01…06, see `infra/README.md`), mobile framework binding (OD-01), live Aurora swap behind store interfaces (T-AWS-04).
+
 ### T-010 Repository, CI and environments
 - **Desc:** monorepo (mobile app, API service, workers, admin console), CI (build/test/lint/migrate-check), dev/stage/prod configs, secrets handling (SDD §24). **Req:** NFR-MAINT/OBS. **Dep:** —. **Deliverable:** pipelines green on empty skeleton; env promotion runbook. **AC:** PR gates block broken builds/migrations; no secrets in repo. **Pri:** Must · **Cx:** M · **Owner:** INFRA+BE.
 ### T-011 DB schema & migrations baseline

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>K-Assist Admin</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 56rem; }
+    nav a { margin-right: 1rem; } .queue { border: 1px solid #ccc; border-radius: .5rem; padding: 1rem; margin: 1rem 0; }
+    button { padding: .5rem 1rem; }
+  </style>
+</head>
+<body>
+  <h1>K-Assist Admin</h1>
+  <p>Shell only (T-014). Real queues load from Admin APIs after T-161; hosting via Amplify after T-AWS-07.</p>
+  <section>
+    <h2>Sign in (Admin)</h2>
+    <label>Mobile <input id="mobile" inputmode="tel" autocomplete="tel" /></label>
+    <button id="signIn" type="button">Send OTP</button>
+    <p id="authNote" role="status"></p>
+  </section>
+  <nav aria-label="Queues">
+    <a href="#verifications">Verifications</a>
+    <a href="#catalogue-proposals">Catalogue proposals</a>
+    <a href="#review-reports">Review reports</a>
+    <a href="#discrepancy-escalations">Discrepancy escalations</a>
+  </nav>
+  <main id="board">
+    <section class="queue" id="verifications"><h2>Verifications</h2><p>Queue list/detail pattern: <code>list(queue)</code> + <code>detail(id)</code> + audited <code>act()</code> — see <code>src/queues.mjs</code>.</p></section>
+  </main>
+  <script>
+    // Production auth/binding arrives with T-AWS-03 (Cognito Admin pool) + T-161.
+    document.getElementById('signIn').addEventListener('click', () => {
+      document.getElementById('authNote').textContent = 'OTP sign-in is wired in T-020/T-AWS-03. Non-admin tokens are rejected by authorizeAdmin().';
+    });
+  </script>
+</body>
+</html>

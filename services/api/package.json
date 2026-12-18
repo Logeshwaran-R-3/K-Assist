@@ -1,0 +1,9 @@
+{
+  "name": "@kassist/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "K-Assist API skeleton (T-012): envelope, authorize() gate, idempotency, audit, outbox. In-memory stores behind interfaces until Aurora (T-AWS-04).",
+  "main": "src/index.mjs",
+  "scripts": { "test": "node --test test" }
+}

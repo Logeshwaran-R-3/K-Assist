@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+*.log
+.DS_Store
+# local runtime data (mobile draft-store test fixtures, sqlite, etc.)
+*.db
+*.sqlite
+__pycache__/

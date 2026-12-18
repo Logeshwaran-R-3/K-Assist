@@ -1,0 +1,40 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: kassist
+          POSTGRES_PASSWORD: kassist_ci
+          POSTGRES_DB: kassist_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kassist" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Unit + contract tests (zero-dependency skeleton)
+        run: npm test
+      - name: Apply T-011 migration on empty Postgres
+        env:
+          PGPASSWORD: kassist_ci
+        run: |
+          psql -h localhost -U kassist -d kassist_ci -v ON_ERROR_STOP=1 -f db/migrations/0001_init.up.sql
+          psql -h localhost -U kassist -d kassist_ci -v ON_ERROR_STOP=1 -c "\dt"
+          psql -h localhost -U kassist -d kassist_ci -v ON_ERROR_STOP=1 -c "SELECT key FROM admin_config ORDER BY key;"
+      - name: Secret scan (fail if obvious credentials committed)
+        run: |
+          if git ls-files | xargs grep -lE "(AKIA[0-9A-Z]{16}|BEGIN (RSA )?PRIVATE KEY|aws_secret_access_key\s*=\s*[^[:space:]][^[:space:]]+)" 2>/dev/null; then
+            echo "Possible secret committed — failing CI"; exit 1
+          fi
+          echo "secret scan clean"
