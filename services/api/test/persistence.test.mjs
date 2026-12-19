@@ -19,7 +19,7 @@ test('aurora client sends named parameters only (no interpolation) and maps tran
     const body = JSON.parse(init.body);
     calls.push({ url, body });
     if (url.endsWith('/BeginTransaction')) return { ok: true, json: async () => ({ transactionId: 'tx-1' }) };
-    if (url.endsWith('/ExecuteStatement')) {
+    if (url.endsWith('/Execute')) {
       return {
         ok: true,
         json: async () => ({
@@ -34,7 +34,7 @@ test('aurora client sends named parameters only (no interpolation) and maps tran
   const repos = createAuroraRepositories(client);
   const found = await repos.memberships.findByShopMobile('shop-1', '+919876500001');
   assert.equal(found.mobile, '+919876500001');
-  const exec = calls.find((c) => c.url.endsWith('/ExecuteStatement'));
+  const exec = calls.find((c) => c.url.endsWith('/Execute'));
   assert.match(exec.body.sql, /:mobile/);
   assert.equal(exec.body.sql.includes('+919876500001'), false); // value never in SQL text
   assert.deepEqual(exec.body.parameters, [param('shopId', 'shop-1'), param('mobile', '+919876500001')]);
@@ -45,6 +45,15 @@ test('aurora client sends named parameters only (no interpolation) and maps tran
   });
   assert.ok(txResult);
   assert.ok(calls.some((c) => c.url.endsWith('/CommitTransaction')));
+});
+
+test('aurora client: HTTP-200 error envelope is a failure, never silent success (Batch 2 regression)', async () => {
+  const fetchImpl = async () => ({
+    ok: true,
+    json: async () => ({ Output: { __type: 'com.amazon.coral.service#UnknownOperationException' }, Version: '1.0' }),
+  });
+  const client = createAuroraClient(CFG, { fetchImpl });
+  await assert.rejects(client.execute('select 1'), (e) => e.code === 'AURORA_UNAVAILABLE' && /UnknownOperationException/.test(e.message));
 });
 
 test('SigV4 signer: deterministic vector (regression pin; AWS acceptance is a dev-smoke check)', () => {

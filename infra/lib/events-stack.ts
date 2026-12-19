@@ -208,7 +208,9 @@ export class KassistEventsStack extends cdk.Stack {
           'delivery.discrepancy_opened',
         ],
       },
-      targets: [new targets.SqsQueue(this.orderEventsQueue)],
+      // FIFO queue targets require SqsParameters (message group) or the
+      // EventBridge API rejects the rule at deploy time.
+      targets: [new targets.SqsQueue(this.orderEventsQueue, { messageGroupId: 'order-events' })],
     });
 
     new events.Rule(this, 'AudioObjectsRule', {

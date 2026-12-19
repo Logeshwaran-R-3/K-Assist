@@ -4,6 +4,13 @@ Status: **planned, not deployed.** No step below has been run against AWS.
 Batch 0 (2026-12-18): reconciled against `batch-0-reconciliation.md` —
 account/Region/bootstrap/OIDC confirmed from evidence; plan ready for
 operator approval (OD-26 values, DLT/EUMS inputs, baseline commit).
+Batch 2 (2026-12-19): `KassistData-dev` + `KassistEvents-dev` DEPLOYED
+and verified live (Aurora available/Data API/encrypted, 53 public tables
+after migrations 0001+0002+0003, KMS rotation on, both buckets fully
+private, 10 queues, 4 bus rules, 5 schedules, presign/outbox Lambdas
+Active). Identity + Compute NOT deployed — gated on operator DLT/EUMS
+parameters (§3); health/authenticated smoke pending those. Outputs are
+recorded in git-ignored `infra/.env.local`.
 Each step needs explicit operator approval at execution time. This plan
 covers the first dev deployment of the stacks that exist today
 (`KassistData-dev` incl. Aurora under T-AWS-04 and S3/presign under

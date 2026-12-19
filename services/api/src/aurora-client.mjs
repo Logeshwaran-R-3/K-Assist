@@ -76,9 +76,14 @@ function envCredentials(env = process.env) {
 export function createAuroraClient(config, { fetchImpl = globalThis.fetch, credentials, now } = {}) {
   if (typeof fetchImpl !== 'function') throw new ApiError(503, 'CONFIG', 'fetch is not available for the Aurora Data API client');
   const base = `https://rds-data.${config.region}.amazonaws.com`;
+  // Live Data API paths (verified against the dev cluster in Batch 2): the
+  // REST path is /Execute, not /ExecuteStatement — the latter returns HTTP
+  // 200 with an UnknownOperationException envelope, which must never be
+  // mistaken for success (see error-envelope check below).
+  const operationPaths = { ExecuteStatement: 'Execute', BeginTransaction: 'BeginTransaction', CommitTransaction: 'CommitTransaction', RollbackTransaction: 'RollbackTransaction' };
   async function call(operation, body) {
     let res;
-    const url = `${base}/${operation}`;
+    const url = `${base}/${operationPaths[operation] ?? operation}`;
     const payloadStr = JSON.stringify(body);
     const creds = credentials ?? envCredentials();
     const headers = creds
@@ -92,6 +97,12 @@ export function createAuroraClient(config, { fetchImpl = globalThis.fetch, crede
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) {
       throw new ApiError(503, 'AURORA_UNAVAILABLE', `Aurora Data API ${operation} failed (${res.status}): ${payload.message ?? payload.error ?? 'unknown'}`);
+    }
+    // Error envelopes can arrive with HTTP 200 (e.g. UnknownOperationException
+    // from a wrong path): treat any Output.__type / message payload as failure.
+    const envelopeType = payload?.Output?.__type;
+    if (envelopeType || payload?.message) {
+      throw new ApiError(503, 'AURORA_UNAVAILABLE', `Aurora Data API ${operation} failed: ${envelopeType ?? payload.message}`);
     }
     return payload;
   }
