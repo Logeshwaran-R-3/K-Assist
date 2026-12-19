@@ -1,0 +1,21 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "55f8529634db8a8b0951b72a4d1c116a248d9d69b6b2eddb01828d5ddc605835": {
+      "displayName": "KassistIdentity-dev Template",
+      "source": {
+        "path": "KassistIdentity-dev.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-1a6c9f49": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "55f8529634db8a8b0951b72a4d1c116a248d9d69b6b2eddb01828d5ddc605835.json",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

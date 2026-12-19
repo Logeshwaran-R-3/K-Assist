@@ -1,0 +1,394 @@
+{
+  "/KassistAi-dev": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "KassistAi-dev.template.json"
+    },
+    {
+      "type": "aws:cdk:stack-tags",
+      "data": [
+        {
+          "key": "ManagedBy",
+          "value": "cdk"
+        },
+        {
+          "key": "Project",
+          "value": "k-assist"
+        },
+        {
+          "key": "Stage",
+          "value": "dev"
+        }
+      ]
+    }
+  ],
+  "/KassistAi-dev/PlaceIndex": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PlaceIndex"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:52:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/TranscribeConsumerFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "TranscribeConsumerFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:134:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/OcrConsumerFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrConsumerFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:135:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/GeocodeFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "GeocodeFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:136:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/BedrockAssistFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BedrockAssistFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:137:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/AltOcrSecretArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AltOcrSecretArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:138:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/PlaceIndexName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PlaceIndexName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:139:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistAi-dev/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistAi-dev/AltOcrSecret/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AltOcrSecret24110831"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Secret2 in aws-cdk-lib...",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:43:25)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/TranscribeConsumer/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "TranscribeConsumer6B97E0B3"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:68:31)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/OcrConsumer/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrConsumerCCCA4A4A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:88:24)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/GeocodeFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "GeocodeFunction62AA8599"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:109:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/BedrockAssistFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BedrockAssistFunctionA3F7E035"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:123:34)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistAi-dev/TranscribeConsumer/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "TranscribeConsumerServiceRoleBE87DE8D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:68:31)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/TranscribeConsumer/SqsEventSource:KassistEventsdevSttQueue2B3F76E5/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "TranscribeConsumerSqsEventSourceKassistEventsdevSttQueue2B3F76E57248B2C6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addEventSource in aws-cdk-lib...",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:85:29)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/OcrConsumer/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrConsumerServiceRoleE52C16EE"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:88:24)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/OcrConsumer/SqsEventSource:KassistEventsdevOcrFollowupQueue263F0EA5/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrConsumerSqsEventSourceKassistEventsdevOcrFollowupQueue263F0EA5D9FD61BB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addEventSource in aws-cdk-lib...",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:106:22)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/GeocodeFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "GeocodeFunctionServiceRole39E6ACF5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:109:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/BedrockAssistFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BedrockAssistFunctionServiceRole7FBEEB2E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)",
+        "new KassistAiStack (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:123:34)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:32:12)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistAi-dev/TranscribeConsumer/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "TranscribeConsumerServiceRoleDefaultPolicyC44486A2"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)"
+      ]
+    }
+  ],
+  "/KassistAi-dev/OcrConsumer/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrConsumerServiceRoleDefaultPolicy79FFB335"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)"
+      ]
+    }
+  ],
+  "/KassistAi-dev/GeocodeFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "GeocodeFunctionServiceRoleDefaultPolicy7DAFAE1A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)"
+      ]
+    }
+  ],
+  "/KassistAi-dev/BedrockAssistFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BedrockAssistFunctionServiceRoleDefaultPolicy52132002"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "makeFn (D:\\Projects\\K-Assist\\infra\\lib\\ai-stack.ts:58:93)"
+      ]
+    }
+  ]
+}

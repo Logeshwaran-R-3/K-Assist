@@ -66,6 +66,28 @@ test('vertical slice: /me + /shops/verification authorized, /health public', () 
   assert.ok(!health.AuthorizationType || health.AuthorizationType === 'NONE');
 });
 
+test('CORS preflight: unauthenticated OPTIONS on every resource (WebView fix)', () => {
+  // Regression: without these, the Android WebView fetch failed with
+  // "Failed to fetch" (preflight hit the Cognito authorizer -> 401).
+  const options = resourcesOf(template, 'AWS::ApiGateway::Method')
+    .filter(([, m]) => m.Properties.HttpMethod === 'OPTIONS');
+  assert.ok(options.length >= 4, `expected preflight on root/health/me/shops/proxy, got ${options.length}`);
+  for (const [, m] of options) {
+    const at = m.Properties.AuthorizationType;
+    assert.ok(!at || at === 'NONE', 'preflight must not require the Cognito authorizer');
+  }
+  const serialized = JSON.stringify(template);
+  assert.ok(serialized.includes('Access-Control-Allow-Origin'), 'preflight integration must answer ACAO');
+  assert.ok(serialized.includes('Access-Control-Allow-Headers'), 'preflight integration must answer ACAH');
+});
+
+test('UNAUTHORIZED gateway response carries CORS headers (authorizer 401s bypass Lambda)', () => {
+  const gw = resourcesOf(template, 'AWS::ApiGateway::GatewayResponse')
+    .map(([, r]) => r.Properties).find((g: any) => g.ResponseType === 'UNAUTHORIZED');
+  assert.ok(gw, 'UNAUTHORIZED gateway response missing');
+  assert.ok(JSON.stringify(gw.ResponseParameters).includes('Access-Control-Allow-Origin'));
+});
+
 test('stage throttling is configured', () => {
   const stages = resourcesOf(template, 'AWS::ApiGateway::Stage');
   assert.equal(stages.length, 1);

@@ -14,11 +14,19 @@ import { createApp } from './index.mjs';
 import { activeShopIdsForStaff } from './staff.mjs';
 
 // T-162 response hardening: API payloads are never cached and never
-// sniffed as another content type.
+// sniffed as another content type. CORS headers ride on every response:
+// the Android WebView (origin https://localhost) sends Authorization +
+// Idempotency-Key, so without ACAO the browser blocks the actual
+// response even when the preflight passes. '*' is safe here (bearer
+// header auth, no cookies/credentials). Preflight itself is answered by
+// API Gateway OPTIONS methods (compute-stack defaultCorsPreflightOptions).
 export const SECURITY_HEADERS = {
   'content-type': 'application/json',
   'x-content-type-options': 'nosniff',
   'cache-control': 'no-store',
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization,content-type,idempotency-key',
+  'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
 };
 
 let app;
@@ -36,6 +44,7 @@ export function resolvePrincipal(event) {
   return {
     userId: claims.sub,
     role: claims['custom:account_type'] || undefined,
+    ...(claims.phone_number ? { mobile: claims.phone_number } : {}),
     shopIds: primaryShopId ? [primaryShopId] : [],
   };
 }
@@ -60,9 +69,18 @@ export async function handler(event) {
     const staffShops = await activeShopIdsForStaff(getApp().stores.repos, principal.userId);
     if (staffShops.length) principal.shopIds = [...new Set([...(principal.shopIds ?? []), ...staffShops])];
   }
+  // Core handle() parses the query string out of `path`; API Gateway puts
+  // it in queryStringParameters instead, so re-attach it (Batch 3 live fix:
+  // /bid-cards and every other ?param route lost its parameters without this).
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(event?.queryStringParameters ?? {})) {
+    if (v != null) qs.set(k, v);
+  }
+  const rawPath = event?.path ?? '/';
+  const path = qs.toString() ? `${rawPath}?${qs}` : rawPath;
   const result = await getApp().handle({
     method: event?.httpMethod ?? 'GET',
-    path: event?.path ?? '/',
+    path,
     headers,
     body,
     principal,

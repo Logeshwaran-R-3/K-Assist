@@ -1,0 +1,910 @@
+{
+  "/KassistEvents-dev": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "KassistEvents-dev.template.json"
+    },
+    {
+      "type": "aws:cdk:stack-tags",
+      "data": [
+        {
+          "key": "ManagedBy",
+          "value": "cdk"
+        },
+        {
+          "key": "Project",
+          "value": "k-assist"
+        },
+        {
+          "key": "Stage",
+          "value": "dev"
+        }
+      ]
+    }
+  ],
+  "/KassistEvents-dev/EventBusName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "EventBusName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:263:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyDlqUrl": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyDlqUrl"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:264:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyQueueUrl": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyQueueUrl"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:265:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/SttQueueUrl": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SttQueueUrl"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:266:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OcrFollowupQueueUrl": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrFollowupQueueUrl"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:267:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/DeadlineQueueUrl": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DeadlineQueueUrl"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:268:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OrderEventsQueueUrl": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderEventsQueueUrl"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:269:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyHintsTopicArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyHintsTopicArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:270:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OutboxPublisherFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OutboxPublisherFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:271:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/PushDispatcherFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PushDispatcherFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:272:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/DomainBus/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DomainBus03EF5A45"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new EventBus2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:40:16)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyDlq/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyDlq8139C716"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "makeDlq (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:51:84)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:64:22)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyQueue/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyQueueB34E1758"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:65:24)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/SttQueueDlq/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SttQueueDlq6F4D555F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "makeDlq (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:51:84)",
+        "makeQueue (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:58:19)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:70:17)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/SttQueue/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SttQueue4DA912D0"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "makeQueue (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:59:21)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:70:17)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OcrFollowupQueueDlq/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrFollowupQueueDlqAB58B9A8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "makeDlq (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:51:84)",
+        "makeQueue (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:58:19)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:72:17)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OcrFollowupQueue/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrFollowupQueueAD5B2970"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "makeQueue (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:59:21)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:72:17)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/DeadlineQueueDlq/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DeadlineQueueDlqE9218228"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "makeDlq (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:51:84)",
+        "makeQueue (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:58:19)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:74:22)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/DeadlineQueue/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DeadlineQueue86C14A6B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "makeQueue (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:59:21)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:74:22)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OrderEventsQueueDlq/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderEventsQueueDlq91C8FCF2"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "makeDlq (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:51:84)",
+        "makeQueue (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:58:19)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:76:19)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OrderEventsQueue/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderEventsQueue0AEFDDF5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Queue2 in aws-cdk-lib...",
+        "makeQueue (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:59:21)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:76:19)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyHintsTopic/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyHintsTopic2BE87E0A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Topic2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:82:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OutboxPublisher/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OutboxPublisherD572F72E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:89:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyDispatcher/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyDispatcher620E6728"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:104:29)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/PushDispatcher/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PushDispatcher5E28BC7F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:124:27)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyDlqAlarm/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyDlqAlarm3089A51E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Alarm2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:150:7)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/SttDlqAlarm/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SttDlqAlarm8F472DDB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Alarm2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:150:7)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OcrFollowupDlqAlarm/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrFollowupDlqAlarmE942E876"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Alarm2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:150:7)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/DeadlineDlqAlarm/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DeadlineDlqAlarm7470F050"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Alarm2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:150:7)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OrderEventsDlqAlarm/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderEventsDlqAlarmB5284176"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Alarm2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:150:7)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OpsDashboard/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OpsDashboardCE408D93"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Dashboard2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:159:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyRule/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyRuleA0782D5A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Rule2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:174:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OrderEventsRule/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderEventsRule9F0D06B1"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Rule2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:196:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/AudioObjectsRule/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AudioObjectsRuleF598FFDA"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Rule2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:216:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/RegisterObjectsRule/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RegisterObjectsRule58B5AA37"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Rule2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:227:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/LowStockSweep/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LowStockSweep321B593A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Schedule2 in aws-cdk-lib...",
+        "sweepSchedule (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:245:93)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:251:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/SchedulerRoleForTarget-ecae2f/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SchedulerRoleForTargetecae2fC9299D75"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Schedule2 in aws-cdk-lib...",
+        "sweepSchedule (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:245:93)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:251:5)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/ReplayCheckSweep/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ReplayCheckSweepA42A4FD6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Schedule2 in aws-cdk-lib...",
+        "sweepSchedule (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:245:93)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:252:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/ReputationSweep/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ReputationSweep235240B4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Schedule2 in aws-cdk-lib...",
+        "sweepSchedule (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:245:93)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:253:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/RetentionSweep/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RetentionSweep64752A73"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Schedule2 in aws-cdk-lib...",
+        "sweepSchedule (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:245:93)",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:254:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OutboxPollSchedule/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OutboxPollSchedule182F81E4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Schedule2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:256:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/SchedulerRoleForTarget-ac6b42/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SchedulerRoleForTargetac6b4272B8FF25"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Schedule2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:256:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/Exports/Output{\"Fn::GetAtt\":[\"SttQueue4DA912D0\",\"Arn\"]}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExportsOutputFnGetAttSttQueue4DA912D0ArnC58F49C8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/Exports/Output{\"Fn::GetAtt\":[\"OcrFollowupQueueAD5B2970\",\"Arn\"]}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExportsOutputFnGetAttOcrFollowupQueueAD5B2970ArnD1D9C6BE"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyQueue/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyQueuePolicyD1B6FA2F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/SttQueue/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SttQueuePolicyC5E1706C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OcrFollowupQueue/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OcrFollowupQueuePolicy0B916936"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OrderEventsQueue/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderEventsQueuePolicyABD3C3AD"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OutboxPublisher/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OutboxPublisherServiceRole6934E053"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:89:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyDispatcher/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyDispatcherServiceRole47F6122D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:104:29)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyDispatcher/SqsEventSource:KassistEventsdevNotifyQueueEE4B521C/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyDispatcherSqsEventSourceKassistEventsdevNotifyQueueEE4B521CAA1F9101"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addEventSource in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:118:27)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/PushDispatcher/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PushDispatcherServiceRole22863417"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:124:27)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:24:16)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistEvents-dev/SchedulerRoleForTarget-ecae2f/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SchedulerRoleForTargetecae2fDefaultPolicyD75C25F9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/SchedulerRoleForTarget-ac6b42/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SchedulerRoleForTargetac6b42DefaultPolicyD9F16B13"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/OutboxPublisher/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OutboxPublisherServiceRoleDefaultPolicy150DE9E8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:89:28)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/NotifyDispatcher/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyDispatcherServiceRoleDefaultPolicyC2951A45"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:104:29)"
+      ]
+    }
+  ],
+  "/KassistEvents-dev/PushDispatcher/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PushDispatcherServiceRoleDefaultPolicy60AADA1D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistEventsStack (D:\\Projects\\K-Assist\\infra\\lib\\events-stack.ts:124:27)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "version": "55.0.0",
+  "title": "Validation Report",
+  "pluginReports": [
+    {
+      "pluginName": "CloudFormation Validate",
+      "pluginVersion": "1.17.1",
+      "conclusion": "success",
+      "violations": [],
+      "suppressedViolations": [
+        {
+          "ruleName": "W3045",
+          "description": "AccessControl: AccessControl property is deprecated. Use bucket policies instead",
+          "suggestedFix": "Remove AccessControl and use an AWS::S3::BucketPolicy resource",
+          "severity": "warning",
+          "ruleMetadata": {
+            "category": "Deprecation"
+          },
+          "violatingConstructs": [
+            {
+              "constructPath": "KassistData-dev/AccessLogsBucket/Resource",
+              "constructFqn": "aws-cdk-lib.aws_s3.CfnBucket",
+              "libraryVersion": "2.279.0",
+              "cloudFormationResource": {
+                "templatePath": "KassistData-dev.template.json",
+                "logicalId": "AccessLogsBucket83982689",
+                "propertyPaths": [
+                  "Properties.AccessControl"
+                ]
+              },
+              "stackTraces": [
+                "...new Bucket2 in aws-cdk-lib...\nnew KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:39:29)\n<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)\n...node internals, ts-node, ts-node..."
+              ]
+            }
+          ],
+          "acknowledgedId": "CloudFormation-Validate::W3045",
+          "reason": "accessControl is deprecated, but we are still using it for historical reasons.",
+          "acknowledgedAt": "KassistData-dev/AccessLogsBucket",
+          "acknowledgedStackTrace": "    ...new Bucket2 in aws-cdk-lib...\n    at new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:51:23)\n    at <anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)\n    ...node internals, ts-node..."
+        }
+      ]
+    }
+  ]
+}

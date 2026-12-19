@@ -1,0 +1,578 @@
+{
+  "/KassistCompute-dev": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:warning",
+      "data": "No cross-stack-reference strength configured, defaulting to \"strong\". We recommend you set feature flag \"@aws-cdk/core:defaultCrossStackReferences\" to \"both\", then deploy everywhere, then set it to \"weak\". Alternatively, set it to \"strong\" explicitly to lock in the current producer-protecting behavior. (See: https://github.com/aws/aws-cdk/blob/main/packages/aws-cdk-lib/README.md#reference-strength) [ack: @aws-cdk/core:crossStackReferencesDefaultStrong]",
+      "trace": [
+        "Annotations.addMessage (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\annotations.js:1:4179)",
+        "Annotations.addWarningV2 (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\annotations.js:1:2785)",
+        "resolveValue (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\private\\refs.js:1:6587)",
+        "resolveReferencesInElements (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\private\\refs.js:1:4199)",
+        "resolveReferences (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\private\\refs.js:1:3846)",
+        "prepareApp (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\private\\prepare-app.js:1:1240)",
+        "synthesize (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\private\\synthesis.js:1:2625)",
+        "App.synth (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\stage.js:1:5061)",
+        "App.synth (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\app.js:1:5491)",
+        "process.<anonymous> (D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\core\\lib\\app.js:1:4401)",
+        "process.wrapper (node:events:639:12)",
+        "process.emit (node:events:514:20)",
+        "process.emit.sharedData.processEmitHook.installedValue [as emit] (D:\\Projects\\K-Assist\\infra\\node_modules\\@cspotcode\\source-map-support\\source-map-support.js:745:40)"
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "KassistCompute-dev.template.json"
+    },
+    {
+      "type": "aws:cdk:stack-tags",
+      "data": [
+        {
+          "key": "ManagedBy",
+          "value": "cdk"
+        },
+        {
+          "key": "Project",
+          "value": "k-assist"
+        },
+        {
+          "key": "Stage",
+          "value": "dev"
+        }
+      ]
+    }
+  ],
+  "/KassistCompute-dev/ApiWaf": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiWaf"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:137:19)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/ApiWafAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiWafAssociation"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:159:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/ApiUrl": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiUrl"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:164:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/ApiHandlerFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiHandlerFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:165:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/ChassisLayerArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ChassisLayerArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:166:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistCompute-dev/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistCompute-dev/ChassisLayer/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ChassisLayer0E3FFC04"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new LayerVersion2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:37:25)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/ApiHandler/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiHandler5E7490E8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:44:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiF70053CD"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new RestApi2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:87:16)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Account": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiAccountA18C9B29"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new RestApi2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:87:16)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Endpoint": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiEndpoint4F160690"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new RestApi2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:87:16)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/BusinessAuthorizer/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BusinessAuthorizer0781016E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new CognitoUserPoolsAuthorizer2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:98:32)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistCompute-dev/ApiHandler/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiHandlerServiceRole592E70E9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:44:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/CloudWatchRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiCloudWatchRole73EC6FC4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new RestApi2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:87:16)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Deployment/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiDeploymentB17BE62D349950597eaf8567c236811007fd8419"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new RestApi2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:87:16)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/DeploymentStage.dev/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiDeploymentStagedev51EE5D56"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new RestApi2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:87:16)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/ApiHandler/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiHandlerServiceRoleDefaultPolicy10321D87"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:44:23)"
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/health/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Apihealth5CB7A415"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...RootResource.addResource in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:106:34)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/me/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApimeE419BFF3"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...RootResource.addResource in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:109:30)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/shops/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Apishops523975C1"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...RootResource.addResource in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:112:33)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/{proxy+}/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Apiproxy05443892"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...RootResource.addResource in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:120:33)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/health/GET/ApiPermission.KassistComputedevApi5E3273AE.GET..health": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApihealthGETApiPermissionKassistComputedevApi5E3273AEGEThealth5050E41B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:107:12)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/health/GET/ApiPermission.Test.KassistComputedevApi5E3273AE.GET..health": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApihealthGETApiPermissionTestKassistComputedevApi5E3273AEGEThealth8CD7E7A6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:107:12)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/health/GET/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApihealthGET8A9DC1E4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:107:12)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/me/GET/ApiPermission.KassistComputedevApi5E3273AE.GET..me": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApimeGETApiPermissionKassistComputedevApi5E3273AEGETme362606CB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:110:8)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/me/GET/ApiPermission.Test.KassistComputedevApi5E3273AE.GET..me": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApimeGETApiPermissionTestKassistComputedevApi5E3273AEGETme38788DC5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:110:8)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/me/GET/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApimeGET6BB88685"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:110:8)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/shops/verification/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Apishopsverification4607366D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addResource in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:113:32)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/{proxy+}/ANY/ApiPermission.KassistComputedevApi5E3273AE.ANY..{proxy+}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiproxyANYApiPermissionKassistComputedevApi5E3273AEANYproxyE6FEDEC7"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:121:11)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/{proxy+}/ANY/ApiPermission.Test.KassistComputedevApi5E3273AE.ANY..{proxy+}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiproxyANYApiPermissionTestKassistComputedevApi5E3273AEANYproxy3009BD4A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:121:11)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/{proxy+}/ANY/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApiproxyANY4946669B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:121:11)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/shops/verification/POST/ApiPermission.KassistComputedevApi5E3273AE.POST..shops.verification": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApishopsverificationPOSTApiPermissionKassistComputedevApi5E3273AEPOSTshopsverification1CB7914C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:114:18)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/shops/verification/POST/ApiPermission.Test.KassistComputedevApi5E3273AE.POST..shops.verification": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApishopsverificationPOSTApiPermissionTestKassistComputedevApi5E3273AEPOSTshopsverification312CE54E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:114:18)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistCompute-dev/Api/Default/shops/verification/POST/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ApishopsverificationPOST82FF0974"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addMethod in aws-cdk-lib...",
+        "new KassistComputeStack (D:\\Projects\\K-Assist\\infra\\lib\\compute-stack.ts:114:18)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:25:17)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ]
+}

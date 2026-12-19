@@ -106,37 +106,43 @@ async function route({ method, path, headers, body, principal, requestId, stores
     return { status: 200, body: { userId: principal.userId, role: principal.role, shopIds: principal.shopIds ?? [] } };
   }
   if (method === 'POST' && path === '/shops/verification') {
-    // Automatic verification result (revised workflow steps 3-4). Same
-    // mutation contract as /commits/demo: auth + Idempotency-Key, single
+    // Automatic verification result (revised workflow steps 3-4) through
+    // the shared C-05 mutation contract: auth + Idempotency-Key, single
     // audit/outbox on first apply, replay on retry. No administrator acts.
-    requirePrincipal(principal);
-    // Shop-owner actor only (when a role is resolved): staff/supplier-side
-    // roles cannot submit a shop's verification. Ownership: a supplied
-    // shopId must be in the principal's shop scope — never evaluate (or
-    // audit against) another shop's id. NOTE skeleton limitation: inputs
-    // are client-supplied pending the Aurora shop row; the Lambda swap
-    // (T-AWS-06) must load the scoped Shop row and evaluate stored fields.
-    if (principal.role && !['Retailer', 'Supplier'].includes(principal.role)) {
-      throw errors.forbidden('Shop verification requires a Retailer/Supplier shop owner');
-    }
-    if (body?.shopId) requireShopScope(principal, body.shopId);
-    requireNotSuspended(principal);
-    const key = headers['idempotency-key'];
-    if (!key) throw errors.idempotencyRequired();
-    const idemKey = `shop-verification|${principal.userId}|${key}`;
-    const existing = stores.idempotency.get(idemKey);
-    if (existing) {
-      return { status: 200, body: { ...existing, replayed: true }, replayed: true };
-    }
-    const result = await evaluateShopVerificationAsync(body ?? {}, {
-      registry: stores.gstinRegistry, gstinPort: stores.gstinPort,
-      photoPorts: stores.photoPorts, existingPhotoHashes: stores.photoHashes,
+    // Batch 3: a successful evaluation also persists the shop rows
+    // (repos.shops.ensureOwnerShop — real rows in Aurora mode) and returns
+    // the shopId every later shop-scoped call must use.
+    return mutation(stores, { headers, principal, scope: 'shop-verification', requestId }, async () => {
+      if (principal.role && !['Retailer', 'Supplier'].includes(principal.role)) {
+        throw errors.forbidden('Shop verification requires a Retailer/Supplier shop owner');
+      }
+      if (body?.shopId) requireShopScope(principal, body.shopId);
+      const result = await evaluateShopVerificationAsync(body ?? {}, {
+        registry: stores.gstinRegistry, gstinPort: stores.gstinPort,
+        photoPorts: stores.photoPorts, existingPhotoHashes: stores.photoHashes,
+      });
+      const shopId = await stores.repos.shops.ensureOwnerShop({
+        userRef: principal.userId,
+        mobile: principal.mobile || body?.mobile || null,
+        type: principal.role || body?.type || 'Retailer',
+        shopName: body?.shopName ?? body?.name ?? null,
+        category: body?.category ?? null,
+        address: body?.address ?? null,
+        lat: body?.lat ?? null,
+        lng: body?.lng ?? null,
+        gstin: result.gstin ?? body?.gstin ?? null,
+        status: result.status,
+        reasons: result.reasons,
+        desiredShopId: body?.shopId ?? principal.shopIds?.[0] ?? null,
+      });
+      const responseBody = { ...result, shopId };
+      return {
+        status: 201,
+        body: responseBody,
+        audit: { entityType: 'ShopVerification', entityId: shopId, action: 'verification.auto_evaluated' },
+        event: { eventType: 'shop.verification_evaluated', entityType: 'ShopVerification', entityId: shopId, payload: responseBody },
+      };
     });
-    const shopKey = body?.shopId ?? principal.shopIds?.[0] ?? principal.userId;
-    stores.idempotency.set(idemKey, result);
-    stores.audit.push({ entityType: 'ShopVerification', entityId: shopKey, action: 'verification.auto_evaluated', actor: principal.userId, requestId, at: new Date().toISOString() });
-    stores.outbox.push({ eventType: 'shop.verification_evaluated', entityType: 'ShopVerification', entityId: shopKey, payload: { ...result }, idempotencyKey: idemKey, requestId });
-    return { status: 201, body: { ...result } };
   }
   if (method === 'POST' && path === '/commits/demo') {
     // Demonstrates the commit contract every real mutation will reuse (T-012):
@@ -720,6 +726,34 @@ async function route({ method, path, headers, body, principal, requestId, stores
       }
     }
     return { status: 200, body: { shopId, rows, transitions: events } };
+  }
+  // Batch 3 live-read: the app's Stock/Buy pickers need the shop's real
+  // catalogue variants (server UUIDs) — seed/demo ids do not exist server-side.
+  if (method === 'GET' && /^\/shops\/[^/]+\/variants$/.test(pathname)) {
+    requirePrincipal(principal);
+    const shopId = decodeURIComponent(pathname.split('/')[2]);
+    await guardInventoryRead(stores, principal, shopId);
+    const bindings = await stores.repos.catalogue.shopVariants.listByShop(shopId);
+    const variants = [];
+    for (const b of bindings) {
+      const v = await stores.repos.catalogue.variants.getById(b.variantId);
+      if (!v) continue;
+      const prod = await stores.repos.catalogue.products.getById(v.productId);
+      const qty = Number((await stores.repos.inventory.getProjection(shopId, b.variantId)) ?? 0);
+      const base = v.provisional ? (v.displayName ?? prod?.name) : (prod?.name ?? v.displayName);
+      variants.push({
+        variantId: b.variantId,
+        name: `${base ?? b.variantId} ${v.packSize} ${v.packUnit}`.trim(),
+        brand: prod?.brand ?? null,
+        pack: `${v.packSize} ${v.packUnit}`,
+        pricePaise: b.pricePaise ?? null,
+        threshold: b.threshold ?? 0,
+        qty,
+        provisional: Boolean(b.provisional ?? v.provisional),
+      });
+    }
+    variants.sort((a, z) => a.name.localeCompare(z.name));
+    return { status: 200, body: { shopId, variants } };
   }
   if (method === 'POST' && path === '/inventory/reconciliation') {
     return mutation(stores, { headers, principal, scope: 'inventory-reconciliation', requestId }, async () => {

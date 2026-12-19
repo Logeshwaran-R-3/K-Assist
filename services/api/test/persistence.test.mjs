@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAuroraClient, auroraConfigFromEnv, param, signRdsDataRequest } from '../src/aurora-client.mjs';
+import { createAuroraClient, auroraConfigFromEnv, param, signRdsDataRequest, castUuidParamsInValues } from '../src/aurora-client.mjs';
 import { createMemoryRepositories, createAuroraRepositories } from '../src/repositories.mjs';
 import { createStaffStore } from '../src/staff.mjs';
 
@@ -47,6 +47,48 @@ test('aurora client sends named parameters only (no interpolation) and maps tran
   assert.ok(calls.some((c) => c.url.endsWith('/CommitTransaction')));
 });
 
+test('aurora inventory.listMovements accepts the {shopId, variantId} contract (Batch 3 live regression)', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push(JSON.parse(init.body));
+    return { ok: true, json: async () => ({ columnMetadata: [], records: [] }) };
+  };
+  const repos = createAuroraRepositories(createAuroraClient(CFG, { fetchImpl }));
+  await repos.inventory.listMovements({ shopId: 'shop-1', variantId: 'v-1' });
+  const exec = calls.find((c) => /inventory_movements/.test(c.sql));
+  assert.ok(exec, 'expected an inventory_movements query');
+  assert.deepEqual(exec.parameters, [param('shopId', 'shop-1'), param('variantId', 'v-1')]);
+});
+
+test('uuid params cast to ::uuid in VALUES/SET only, WHERE untouched (Batch 3 live regression)', () => {
+  const U = '550e8400-e29b-41d4-a716-446655440000';
+  const params = [param('id', U), param('shopId', U), param('sub', U), param('name', 'x')];
+  assert.equal(
+    castUuidParamsInValues('INSERT INTO t (id, shop_id, name) VALUES (:id, :shopId, :name)', params),
+    'INSERT INTO t (id, shop_id, name) VALUES (:id::uuid, :shopId::uuid, :name)',
+  );
+  assert.equal(
+    castUuidParamsInValues('UPDATE t SET shop_id = :shopId WHERE id::text = :id', params),
+    'UPDATE t SET shop_id = :shopId::uuid WHERE id::text = :id',
+  );
+  assert.equal(
+    castUuidParamsInValues('SELECT id FROM users WHERE cognito_sub = :sub OR id::text = :sub', [param('sub', U)]),
+    'SELECT id FROM users WHERE cognito_sub = :sub OR id::text = :sub',
+  );
+  assert.equal(
+    castUuidParamsInValues('INSERT INTO t (id) VALUES (:id::uuid)', params),
+    'INSERT INTO t (id) VALUES (:id::uuid)',
+  );
+  assert.equal(
+    castUuidParamsInValues('INSERT INTO t (payload, note) VALUES (:payload, :note)', [param('payload', '{"a":1}'), param('note', '{not json')]),
+    'INSERT INTO t (payload, note) VALUES (:payload::jsonb, :note)',
+  );
+  assert.equal(
+    castUuidParamsInValues('INSERT INTO t (created_at) VALUES (:at)', [param('at', '2026-12-18T10:00:00.000Z')]),
+    'INSERT INTO t (created_at) VALUES (:at::timestamptz)',
+  );
+});
+
 test('aurora client: HTTP-200 error envelope is a failure, never silent success (Batch 2 regression)', async () => {
   const fetchImpl = async () => ({
     ok: true,
@@ -54,6 +96,19 @@ test('aurora client: HTTP-200 error envelope is a failure, never silent success 
   });
   const client = createAuroraClient(CFG, { fetchImpl });
   await assert.rejects(client.execute('select 1'), (e) => e.code === 'AURORA_UNAVAILABLE' && /UnknownOperationException/.test(e.message));
+});
+
+test('aurora client: auto-pause "resuming" failures retry with backoff (Batch 3 live regression)', async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls++;
+    if (calls < 3) return { ok: false, status: 400, json: async () => ({ message: 'The Aurora DB instance is resuming after being auto-paused. Please wait a few seconds and try again.' }) };
+    return { ok: true, json: async () => ({ records: [[{ longValue: 1 }]] }) };
+  };
+  const client = createAuroraClient(CFG, { fetchImpl, resumeRetryDelaysMs: [0, 0] });
+  const res = await client.execute('select 1');
+  assert.equal(calls, 3);
+  assert.equal(res.records[0][0].longValue, 1);
 });
 
 test('SigV4 signer: deterministic vector (regression pin; AWS acceptance is a dev-smoke check)', () => {

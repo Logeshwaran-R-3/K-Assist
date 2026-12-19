@@ -14,6 +14,12 @@ const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const cfg = {
   apiBaseUrl: process.env.KASSIST_API_BASE_URL ?? '',
+  // Batch 3 dev builds: KASSIST_API_PREFIX='' for the stage-root API GW
+  // (always emitted so an explicit empty prefix survives shells that
+  // cannot hold empty env vars);  KASSIST_DEMO_AUTH=1 + KASSIST_DEMO_PASSWORD
+  // enable seeded demo login.
+  apiPrefix: process.env.KASSIST_API_PREFIX ?? '/api/v1',
+  ...(process.env.KASSIST_DEMO_AUTH === '1' ? { demoAuth: true, demoPassword: process.env.KASSIST_DEMO_PASSWORD ?? '' } : {}),
   region: process.env.KASSIST_AWS_REGION ?? 'ap-south-1',
   cognito: {
     businessPoolId: process.env.KASSIST_COGNITO_BUSINESS_POOL_ID ?? '',

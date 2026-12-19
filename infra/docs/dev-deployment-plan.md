@@ -8,9 +8,15 @@ Batch 2 (2026-12-19): `KassistData-dev` + `KassistEvents-dev` DEPLOYED
 and verified live (Aurora available/Data API/encrypted, 53 public tables
 after migrations 0001+0002+0003, KMS rotation on, both buckets fully
 private, 10 queues, 4 bus rules, 5 schedules, presign/outbox Lambdas
-Active). Identity + Compute NOT deployed — gated on operator DLT/EUMS
-parameters (§3); health/authenticated smoke pending those. Outputs are
-recorded in git-ignored `infra/.env.local`.
+Active). Outputs are recorded in git-ignored `infra/.env.local`.
+Batch 3 (2026-12-19): Identity + Compute DEPLOYED in dev-only demo-auth
+mode (`--context demoAuth=true` — no EUM params, no SMS; seeded demo
+users for Retailer/Supplier/Staff behind the app's 123456 demo OTP).
+API live at the stage root; `/health` 200, authenticated `/me` 200 for
+all three types, and the full retailer→supplier journey (verification →
+catalogue/stock → request → bid → select → accept → dispatch → receipt,
+Fulfilled) verified against Aurora. Real-SMS Identity (DLT/EUMS
+parameters) remains the production path and is unchanged.
 Each step needs explicit operator approval at execution time. This plan
 covers the first dev deployment of the stacks that exist today
 (`KassistData-dev` incl. Aurora under T-AWS-04 and S3/presign under

@@ -18,6 +18,14 @@
   const cfg = window.KASSIST_CONFIG || {};
   const base = (cfg.apiBaseUrl || '').replace(/\/$/, '');
   const live = Boolean(base);
+  // Batch 3 dev-only demo auth: config.demoAuth=true (generated only for
+  // dev builds) swaps the SMS OTP exchange for seeded Cognito demo users
+  // behind the same 123456 demo code. No SMS is sent; never enable in prod.
+  const demoAuth = live && cfg.demoAuth === true;
+  const demoPassword = cfg.demoPassword || '';
+  // Deployed API GW serves at the stage root (no /api/v1 resource); the
+  // prefix stays configurable so the /api/v1 convention remains available.
+  const apiPrefix = cfg.apiPrefix !== undefined ? cfg.apiPrefix : '/api/v1';
   const region = cfg.region || 'ap-south-1';
   const clientId = (cfg.cognito && cfg.cognito.businessClientId) || '';
 
@@ -163,6 +171,7 @@
     async requestOtp(rawPhone) {
       const phone = normalizePhone(rawPhone);
       if (!live) return { demo: true, sent: true, phone };
+      if (demoAuth) { pendingOtp = { phone, demo: true }; return { sent: true, phone, demo: true }; }
       requireCognito();
       pendingOtp = { phone, challenge: null, session: null };
       try {
@@ -192,6 +201,21 @@
       if (!live) {
         if (clean !== '123456') throw authErr('INVALID_OTP', 'That code is incorrect or expired.');
         return { demo: true, signedIn: true };
+      }
+      if (demoAuth) {
+        // Dev-only: the typed demo OTP (123456) unlocks the seeded demo
+        // user via USER_PASSWORD_AUTH. No Cognito SMS challenge is involved.
+        if (clean !== '123456') throw authErr('INVALID_OTP', 'That code is incorrect or expired.');
+        requireCognito();
+        if (!pendingOtp?.phone) throw authErr('NO_OTP_REQUEST', 'Request a code first, then enter it here.');
+        const phone = pendingOtp.phone;
+        const data = await cognito('InitiateAuth', {
+          ClientId: clientId,
+          AuthFlow: 'USER_PASSWORD_AUTH',
+          AuthParameters: { USERNAME: phone, PASSWORD: demoPassword },
+        });
+        storeSession(data);
+        return { signedIn: true, phone, demo: true };
       }
       requireCognito();
       if (!pendingOtp || !pendingOtp.session) {
@@ -243,10 +267,13 @@
     await ensureFreshToken();
     async function attempt() {
       const headers = { 'content-type': 'application/json' };
-      const token = localStorage.getItem(KEYS.access);
+      // API Gateway's Cognito authorizer validates the ID token (aud =
+      // app client); access tokens are rejected 401 there. Access token
+      // remains for GlobalSignOut/refresh flows only.
+      const token = localStorage.getItem(KEYS.id) || localStorage.getItem(KEYS.access);
       if (token) headers.Authorization = `Bearer ${token}`;
       if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
-      const res = await fetch(`${base}/api/v1${path}`, {
+      const res = await fetch(`${base}${apiPrefix}${path}`, {
         method,
         headers,
         body: body ? JSON.stringify(body) : undefined,
@@ -324,6 +351,7 @@
 
   window.KASSIST_API = {
     live,
+    demoAuth,
     get: (path) => send('GET', path),
     post: (path, body, idempotencyKey) => send('POST', path, { body, idempotencyKey }),
     auth,

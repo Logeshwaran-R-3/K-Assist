@@ -1,0 +1,36 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "98bcc338dcb7f0148dd7f8e46d0c77b4a77ad2f9c8265bcef657e4b62f6101a4": {
+      "displayName": "TeardownReminder/Code",
+      "source": {
+        "path": "asset.98bcc338dcb7f0148dd7f8e46d0c77b4a77ad2f9c8265bcef657e4b62f6101a4",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-72b8efce": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "98bcc338dcb7f0148dd7f8e46d0c77b4a77ad2f9c8265bcef657e4b62f6101a4.zip",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    },
+    "13d250af5381bf0343b6f9590273926dd7444a229a235aabce89f048350033eb": {
+      "displayName": "KassistObservability-dev Template",
+      "source": {
+        "path": "KassistObservability-dev.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-55c84d2e": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "13d250af5381bf0343b6f9590273926dd7444a229a235aabce89f048350033eb.json",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

@@ -1,0 +1,215 @@
+{
+  "/KassistIdentity-dev": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "KassistIdentity-dev.template.json"
+    },
+    {
+      "type": "aws:cdk:stack-tags",
+      "data": [
+        {
+          "key": "ManagedBy",
+          "value": "cdk"
+        },
+        {
+          "key": "Project",
+          "value": "k-assist"
+        },
+        {
+          "key": "Stage",
+          "value": "dev"
+        }
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/BusinessUserPoolId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BusinessUserPoolId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistIdentityStack (D:\\Projects\\K-Assist\\infra\\lib\\identity-stack.ts:170:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/BusinessUserPoolArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BusinessUserPoolArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistIdentityStack (D:\\Projects\\K-Assist\\infra\\lib\\identity-stack.ts:171:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/BusinessMobileClientId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BusinessMobileClientId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistIdentityStack (D:\\Projects\\K-Assist\\infra\\lib\\identity-stack.ts:175:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/DemoAuthMode": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DemoAuthMode"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistIdentityStack (D:\\Projects\\K-Assist\\infra\\lib\\identity-stack.ts:176:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/BusinessPool/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BusinessPoolA25E33F4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new UserPool2 in aws-cdk-lib...",
+        "new KassistIdentityStack (D:\\Projects\\K-Assist\\infra\\lib\\identity-stack.ts:41:25)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/RetailerGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RetailerGroupB07F55FD"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new UserPoolGroup2 in aws-cdk-lib...",
+        "new KassistIdentityStack (D:\\Projects\\K-Assist\\infra\\lib\\identity-stack.ts:82:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/SupplierGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SupplierGroup70CF1B9F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new UserPoolGroup2 in aws-cdk-lib...",
+        "new KassistIdentityStack (D:\\Projects\\K-Assist\\infra\\lib\\identity-stack.ts:86:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/StaffGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "StaffGroup3C73667B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new UserPoolGroup2 in aws-cdk-lib...",
+        "new KassistIdentityStack (D:\\Projects\\K-Assist\\infra\\lib\\identity-stack.ts:90:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/Exports/Output{\"Fn::GetAtt\":[\"BusinessPoolA25E33F4\",\"Arn\"]}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExportsOutputFnGetAttBusinessPoolA25E33F4Arn2DC1A6AC"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistIdentity-dev/BusinessPool/BusinessMobileClient/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BusinessPoolBusinessMobileClient4571FECA"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addClient in aws-cdk-lib...",
+        "new KassistIdentityStack (D:\\Projects\\K-Assist\\infra\\lib\\identity-stack.ts:66:51)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:23:18)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ]
+}

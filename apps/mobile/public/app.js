@@ -257,43 +257,140 @@
         return out;
       }
       case 'proposal.submit': {
-        const v = await post('/catalogue/proposals', { shopId: shopIdRef || undefined, name: p.name, packSize: p.packSize, packUnit: p.packUnit, brand: p.brand });
+        // API requires packSize/packUnit; the New-item form collects only a
+        // free-text name, so parse a trailing "<n> <unit>" ("Sugar 1 kg")
+        // and default to 1 unit. Name sent without the pack suffix.
+        let packSize = p.packSize; let packUnit = p.packUnit; let pname = p.name;
+        if (packSize == null || packUnit == null) {
+          const m = String(p.name || '').match(/^(.*?)\s*(\d+(?:\.\d+)?)\s*(kg|g|mg|l|ml|pc|pcs|units?)?\.?$/i);
+          if (m && m[1].trim()) { pname = m[1].trim(); packSize = Number(m[2]); packUnit = (m[3] || 'unit').toLowerCase(); }
+          else { packSize = packSize ?? 1; packUnit = packUnit ?? 'unit'; }
+        }
+        const v = await post('/catalogue/proposals', { shopId: shopIdRef || undefined, name: pname, packSize, packUnit, brand: p.brand });
         if (p.qty > 0 && v.id) await post('/inventory/movements', moveBody(v.id, p.qty, 'Opening', 'New item'), `${key}-open`);
         if (v.id && (p.pricePaise != null || p.threshold)) {
           try { await post('/shop-variants', { shopId: shopIdRef || undefined, variantId: v.id, pricePaise: p.pricePaise ?? undefined, threshold: p.threshold ?? undefined }, `${key}-price`); } catch (_e) { /* best-effort price/threshold */ }
+        }
+        // Mirror the server variant locally (real UUID, provisional per
+        // FR-CAT-007) so Stock/Buy pickers never offer seed-only ids live.
+        if (v.id) {
+          S.variants.push({ id: v.id, name: p.name, brand: p.brand || '—', pack: `${packSize} ${packUnit}`, pricePaise: p.pricePaise ?? null, threshold: p.threshold ?? 0, qty: p.qty || 0, shelf: p.shelf || '—', aliases: [], provisional: true, sold7: 0, sold30: 0 });
+          save();
         }
         return { ref: v.id, ...v };
       }
       case 'request.publish': {
         const items = (p.items && p.items.length ? p.items : [{ variantId: p.variantId, qty: p.qty }]);
-        const req = await post('/requests', { items, closesAt: p.closesAt, deliveryPoint: shopPoint() || undefined, title: p.title });
+        // Dev fallback: shops onboarded without captured GPS have no coords;
+        // the seed/demo world is Madurai. Production path is onboarding
+        // geolocate (onb-geolocate -> shop lat/lng -> shopPoint()).
+        const req = await post('/requests', { items, closesAt: p.closesAt, deliveryPoint: shopPoint() || { lat: 9.9252, lng: 78.1198 }, title: p.title });
         const pub = await post('/requests/publish', { requestId: req.id }, `${key}-pub`);
+        const first = items[0] || {};
+        S.requests.unshift({
+          id: pub.id || req.id,
+          title: p.title || req.title || `${(variant(first.variantId) || {}).name || first.variantId} ×${first.qty || ''}`,
+          variantId: first.variantId, qty: first.qty || 0, items,
+          urgency: p.urgency || 'Normal', status: 'Open', round: req.round ?? 1,
+          bidDeadline: req.closesAt || p.closesAt,
+          acceptDeadline: req.acceptByAt || new Date(Date.now() + 24 * 3600e3).toISOString(),
+          area: 'Madurai · 12 km', mine: true, bids: [],
+        });
+        save();
         return { ref: pub.id || req.id };
       }
       case 'request.followup': { const r = await post('/requests/follow-up', { requestId: p.requestId, bidId: p.bidId, closesAt: p.closesAt }); return { ref: r.id }; }
-      case 'bid.select': return post('/requests/select', { requestId: p.requestId, bidId: p.bidId, mode: p.mode, consentToSplit: p.mode === 'accept-available' ? true : undefined });
+      case 'bid.select': {
+        const req = S.requests.find((x) => x.id === p.requestId);
+        const bid = req && req.bids.find((x) => x.id === p.bidId);
+        const order = await post('/requests/select', { requestId: p.requestId, bidId: p.bidId, mode: p.mode, consentToSplit: p.mode === 'accept-available' ? true : undefined });
+        const line = (order.items && order.items[0]) || {};
+        const committed = line.committedQty ?? (bid ? bid.avail : 0);
+        const unitPaise = line.unitPaise ?? (bid ? bid.unitPaise : 0);
+        S.orders.unshift({
+          id: order.id, supplier: bid ? bid.supplier : 'Supplier', retailer: S.shop.name || 'Retailer',
+          status: 'Pending Supplier Acceptance', variantId: line.variantId || (req && req.variantId),
+          committed, unitPaise, dispatchedCum: 0, receivedCum: 0, cancelledCum: 0, extraFlag: false,
+          basisPaise: committed * unitPaise, adjustments: [],
+          createdAt: order.createdAt || new Date().toISOString(),
+          acceptBy: (req && req.acceptDeadline) || new Date().toISOString(), deliveryRef: '',
+          deliveryAddress: S.shop.address || '', payments: [], discrepancies: [],
+          timeline: [{ to: 'Pending Supplier Acceptance', actor: 'System', at: new Date().toISOString(), note: `Bid frozen — ${rs(unitPaise)}/unit` }],
+        });
+        if (req) req.status = 'Ordered';
+        save();
+        return { ref: order.id, ...order };
+      }
       case 'request.rerun': return post('/requests/rebid', { requestId: p.requestId, closesAt: new Date(Date.now() + 24 * 3600e3).toISOString() });
-      case 'request.close': return post('/requests/close', { requestId: p.requestId });
+      case 'request.close': {
+        const r = await post('/requests/close', { requestId: p.requestId });
+        const local = S.requests.find((x) => x.id === p.requestId);
+        if (local) { local.status = 'Closed'; save(); }
+        return r;
+      }
       case 'request.cancel': return post('/requests/cancel', { requestId: p.requestId });
       case 'supplier.bid': {
         const req = S.requests.find((x) => x.id === p.requestId);
         const items = (p.items && p.items.length ? p.items : [{ variantId: req ? req.variantId : undefined, availQty: p.avail, unitPaise: p.unitPaise }]);
         const existing = req && req.bids.find((b) => b.supplier === myParty());
-        return post(existing ? '/bids/edit' : '/bids', { requestId: p.requestId, items, deliveryEstimateAt: p.delivery });
+        const bid = await post(existing ? '/bids/edit' : '/bids', { requestId: p.requestId, items, deliveryEstimateAt: p.delivery });
+        if (req && bid) {
+          const entry = { id: bid.id, supplier: myParty(), rating: null, ratingCount: 0, fulfilled: 'New supplier', avail: items[0].availQty, unitPaise: items[0].unitPaise, delivery: bid.deliveryEstimateAt || p.delivery, version: bid.version ?? 1, distanceKm: 4.2 };
+          const i = req.bids.findIndex((b) => b.id === entry.id || b.supplier === entry.supplier);
+          if (i >= 0) req.bids[i] = entry; else req.bids.push(entry);
+          save();
+        }
+        return bid;
       }
       case 'supplier.bid.withdraw': return post('/bids/withdraw', { bidId: p.bidId });
       case 'order.transition': {
-        if (p.action === 'accept' || p.action === 'reject') return post('/orders/respond', { orderId: p.orderId, action: p.action, reason: p.reason || undefined });
-        if (p.action === 'supplier-cancel' || p.action === 'retailer-cancel') return post('/orders/cancel', { orderId: p.orderId, reason: p.reason || undefined });
+        if (p.action === 'accept' || p.action === 'reject') {
+          const r = await post('/orders/respond', { orderId: p.orderId, action: p.action, reason: p.reason || undefined });
+          const o = S.orders.find((x) => x.id === p.orderId);
+          if (o) {
+            o.status = p.action === 'accept' ? 'Accepted' : 'Rejected by Supplier';
+            o.timeline.push({ to: o.status, actor: o.supplier, at: new Date().toISOString(), note: p.action === 'accept' ? 'Precise delivery location now shared for this order' : (p.reason || '') });
+            save();
+          }
+          return r;
+        }
+        if (p.action === 'supplier-cancel' || p.action === 'retailer-cancel') {
+          const r = await post('/orders/cancel', { orderId: p.orderId, reason: p.reason || undefined });
+          const o = S.orders.find((x) => x.id === p.orderId);
+          if (o) {
+            o.cancelledCum += outstanding(o);
+            o.status = o.receivedCum > 0 ? 'Partially Received' : (p.action === 'supplier-cancel' ? 'Cancelled by Supplier' : 'Cancelled by Retailer');
+            o.timeline.push({ to: o.status, actor: myParty(), at: new Date().toISOString(), note: `Reason: ${p.reason || '—'}` });
+            save();
+          }
+          return r;
+        }
         return post('/commits/demo', { type, ...p }); // remainder-adjust: no dedicated route yet
       }
       case 'order.dispatch': {
         const o = S.orders.find((x) => x.id === p.orderId);
-        return post('/orders/dispatch', { orderId: p.orderId, loads: [{ variantId: o ? o.variantId : undefined, qty: p.qty }], delayNote: p.delay || undefined, personnelRef: p.deliveryPerson || undefined });
+        const r = await post('/orders/dispatch', { orderId: p.orderId, loads: [{ variantId: o ? o.variantId : undefined, qty: p.qty }], delayNote: p.delay || undefined, personnelRef: p.deliveryPerson || undefined });
+        if (o) {
+          o.dispatchedCum += p.qty;
+          o.status = o.receivedCum > 0 ? 'Partially Received' : 'Dispatched';
+          o.deliveryRef = `Dispatched · ${o.dispatchedCum} dispatched`;
+          if (p.deliveryPerson) o.deliveryPerson = p.deliveryPerson;
+          o.timeline.push({ to: 'Dispatched', actor: o.supplier, at: new Date().toISOString(), note: `Sent ${p.qty}${p.delay ? ' · ' + p.delay : ''}` });
+          save();
+        }
+        return r;
       }
       case 'receipt.confirm': {
         const o = S.orders.find((x) => x.id === p.orderId);
-        return post('/orders/receipt', { orderId: p.orderId, lines: [{ variantId: o ? o.variantId : undefined, receivedQty: p.qty, extra: p.extra || undefined }] });
+        const r = await post('/orders/receipt', { orderId: p.orderId, lines: [{ variantId: o ? o.variantId : undefined, receivedQty: p.qty, extra: p.extra || undefined }] });
+        if (o) {
+          o.receivedCum += p.qty;
+          if (p.extra) o.extraFlag = true;
+          o.status = outstanding(o) <= 0 ? 'Received in Full' : 'Partially Received';
+          o.timeline.push({ to: o.status, actor: o.retailer, at: new Date().toISOString(), note: `Receipt confirmed: ${p.qty} verified` });
+          save();
+        }
+        return r;
       }
       case 'discrepancy.report': {
         const o = S.orders.find((x) => x.id === p.orderId);
@@ -310,7 +407,7 @@
       case 'membership.invite': return post('/staff/invite', { shopId: shopIdRef || undefined, mobile: p.mobile, name: p.name, perms: p.perms });
       case 'supplier.update': {
         let areaResult = null;
-        const pt = supplierPoint();
+        const pt = supplierPoint() || { lat: 9.9252, lng: 78.1198 }; // dev fallback, see request.publish
         if (pt && p.radiusKm) {
           try { areaResult = await post('/supplier/service-area', { shopId: shopIdRef || undefined, lat: pt.lat, lng: pt.lng, radiusKm: p.radiusKm, label: p.areaText || undefined }); } catch (_e) { areaResult = null; }
         }
@@ -341,6 +438,59 @@
       }
       if (changed) { save(); renderAll(); }
     } catch (_e) { /* keep local stock view */ }
+  }
+  // Live catalogue read (Batch 3): replace seed variants with the shop's
+  // server variants (real UUIDs) so Stock/Buy pickers post ids the API knows.
+  let variantsLiveAt = 0;
+  async function refreshVariantsLive() {
+    if (!API.live || Date.now() - variantsLiveAt < 30000) return;
+    variantsLiveAt = Date.now();
+    const shopId = await ensureShopId();
+    if (!shopId) return;
+    try {
+      const data = await API.get(`/shops/${encodeURIComponent(shopId)}/variants`);
+      const rows = data.variants || [];
+      if (!rows.length) return;
+      const mapped = rows.map((r) => ({
+        id: r.variantId, name: r.name, brand: r.brand || '—', pack: r.pack || '—',
+        pricePaise: r.pricePaise ?? null, threshold: r.threshold ?? 0, qty: r.qty ?? 0,
+        shelf: '—', aliases: [], provisional: !!r.provisional, sold7: 0, sold30: 0,
+      }));
+      const ids = new Set(mapped.map((v) => v.id));
+      if (S.ui.reqLines) for (const ln of S.ui.reqLines) if (!ids.has(ln.variantId)) ln.variantId = (mapped.find((v) => !v.provisional) || mapped[0] || {}).id || ln.variantId;
+      const fingerprint = (list) => list.map((v) => `${v.id}:${v.qty}`).join(',');
+      if (fingerprint(mapped) !== fingerprint(S.variants)) {
+        S.variants = mapped; save(); renderAll();
+      }
+    } catch (_e) { /* keep local catalogue view */ }
+  }
+  // Live supplier inbox (Batch 3): server Open requests merged over local
+  // rows, preserving locally appended bids/orders context by id.
+  let supplierRequestsLiveAt = 0;
+  async function refreshSupplierRequestsLive() {
+    if (!API.live || Date.now() - supplierRequestsLiveAt < 30000) return;
+    supplierRequestsLiveAt = Date.now();
+    try {
+      const data = await API.get('/supplier/requests');
+      const rows = data.requests || [];
+      const byId = new Map(S.requests.map((r) => [r.id, r]));
+      const mapped = rows.map((r) => {
+        const local = byId.get(r.id);
+        const first = (r.items && r.items[0]) || {};
+        return {
+          id: r.id,
+          title: r.title || `${(variant(first.variantId) || {}).name || first.variantId} ×${first.qty || ''}`,
+          variantId: first.variantId, qty: first.qty || 0, items: r.items || [],
+          urgency: r.urgency || 'Normal', status: 'Open', round: r.round ?? 1,
+          bidDeadline: r.closesAt, acceptDeadline: r.acceptByAt || r.closesAt,
+          area: 'Madurai · 12 km', mine: local ? local.mine : false, bids: local ? local.bids : [],
+        };
+      });
+      const serverIds = new Set(mapped.map((r) => r.id));
+      S.requests = [...mapped, ...S.requests.filter((r) => !serverIds.has(r.id))];
+      save();
+      if (S.role === 'Supplier') renderAll();
+    } catch (_e) { /* keep local request list */ }
   }
   async function refreshNotificationsLive() {
     if (!API.live) return;
@@ -608,7 +758,7 @@
       <form data-form="otp-verify" ${d.otpSent ? '' : 'hidden'} style="margin-top:14px">
         <div class="field"><label for="ob-otp">Enter the code</label>
           <input id="ob-otp" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
-          ${API.live ? '' : '<div class="hint">Demo code: <strong>123456</strong></div>'}</div>
+          ${API.live && !API.demoAuth ? '' : '<div class="hint">Demo code: <strong>123456</strong></div>'}</div>
         <button class="btn" type="submit">Verify code</button>
         <button class="linkbtn" type="button" data-action="onb-resend">Resend code</button></form>
       <div class="tiny" id="otp-attempts">${S.ui.otpAttempts ? `Wrong code (${S.ui.otpAttempts}). Try again.` : ''}</div>
@@ -737,6 +887,7 @@
     return S.variants.filter((v) => !q || v.name.toLowerCase().includes(q) || v.brand.toLowerCase().includes(q) || v.aliases.some((a) => a.toLowerCase().includes(q)));
   }
   function renderInventory(el) {
+    refreshVariantsLive();
     const list = matchingVariants(S.ui.invQuery).filter((v) => S.ui.invFilter === 'all' || (S.ui.invFilter === 'low' ? flagOf(v) === 'low' : flagOf(v) === S.ui.invFilter));
     const sel = S.ui.selectedVariant ? variant(S.ui.selectedVariant) : null;
     el.innerHTML = `
@@ -912,6 +1063,7 @@
     });
   }
   function renderProcure(el) {
+    refreshVariantsLive();
     if (!S.ui.reqLines || !S.ui.reqLines.length) {
       const preferred = S.variants.find((v) => v.id === S.ui.selectedVariant && !v.provisional) || S.variants.find((v) => !v.provisional) || {};
       S.ui.reqLines = [{ variantId: preferred.id || '', qty: 25 }];
@@ -998,6 +1150,7 @@
 
   // ---------------- Supplier: open requests + bids (FR-DIS/BID-003) ----------------
   function renderRequests(el) {
+    refreshSupplierRequestsLive();
     const open = S.requests.filter((r) => r.status === 'Open');
     el.innerHTML = `
     <h1>Requests to bid on</h1>
@@ -1471,7 +1624,7 @@
       else if (a === 'onb-resend') {
         if (API.live) await API.auth.requestOtp(S.ui.onbDraft.mobile || '');
         S.ui.otpAttempts = 0; S.ui.onbDraft.otpSent = true; save(); renderAll();
-        showBanner('onb-banner', 'info', API.live ? 'New code sent.' : 'New code sent. Demo code: <strong>123456</strong>');
+        showBanner('onb-banner', 'info', API.live && !API.demoAuth ? 'New code sent.' : 'New code sent. Demo code: <strong>123456</strong>');
       }
       else if (a === 'onb-submit') {
         const done = document.getElementById('onb-done');
@@ -1502,6 +1655,7 @@
       }
       else if (a === 'enter-app') {
         if (S.shop.verification !== 'Verified') throw err('BLOCKED', 'Not verified yet. Fix details and try again.');
+        if (S.ui.onbDraft && S.ui.onbDraft.atype) S.role = S.ui.onbDraft.atype;
         if (S.ui.onbDraft.photoDataUrl) S.shop.photoDataUrl = S.ui.onbDraft.photoDataUrl;
         S.onboardingDone = true; S.ui.view = 'home'; save(); renderAll();
       }
@@ -1567,7 +1721,7 @@
         if (!navigator.onLine) { showBanner('more-banner', 'warn', 'Still offline. Saved on this phone.'); return; }
         const n = S.syncQueue.length; S.syncQueue = []; save(); renderAll(); showBanner('more-banner', 'ok', n ? `Synced ${n} item(s).` : 'All synced.');
       }
-      else if (a === 'sign-out') { await API.auth.logout(); save(); renderAll(); showBanner(BANNERS[S.ui.view] || 'home-banner', 'info', 'Signed out on this device.'); }
+      else if (a === 'sign-out') { await API.auth.logout(); delete S.shopId; S.onboardingDone = false; S.ui.onbStep = 1; S.ui.onbDraft = {}; S.ui.otpAttempts = 0; save(); renderAll(); showBanner('onb-banner', 'info', 'Signed out on this device.'); }
       else if (a === 'reset-demo') { localStorage.removeItem(LS_KEY); S = window.KASSIST_SEED(); S.ui = { view: 'home', selectedVariant: null, selectedOrder: null, selectedRequest: null, invFilter: 'all', invQuery: '', sortBids: 'price', staffQuery: 'shampoo', onbStep: 1, onbDraft: {}, otpAttempts: 0 }; save(); renderAll(); }
       else if (a === 'native-photo') {
         const N = window.KASSIST_NATIVE;
@@ -1651,7 +1805,7 @@
         if (!/^(\+91)?[6-9]\d{9}$/.test(mobile)) throw err('VALIDATION', 'Enter a valid 10-digit mobile number.');
         if (API.live) await API.auth.requestOtp(mobile);
         S.ui.onbDraft.mobile = formVal(form, 'mobile'); S.ui.onbDraft.otpSent = true; S.ui.otpAttempts = 0; save(); renderAll();
-        showBanner('onb-banner', 'info', API.live ? `Code sent to ${esc(mobile)}.` : `Code sent to ${esc(mobile)}. Demo code: <strong>123456</strong>`);
+        showBanner('onb-banner', 'info', API.live && !API.demoAuth ? `Code sent to ${esc(mobile)}.` : `Code sent to ${esc(mobile)}. Demo code: <strong>123456</strong>`);
       } else if (kind === 'otp-verify') {
         if (S.ui.otpAttempts >= 3) throw err('THROTTLED', 'Too many wrong tries — resend a fresh code and wait a minute.');
         try {
@@ -1663,6 +1817,7 @@
           }
           throw e;
         }
+        delete S.shopId; // new identity: never inherit the previous shop cache
         S.ui.onbStep = 2; save(); renderAll();
       } else if (kind === 'onb-type') {
         const shopname = formVal(form, 'shopname'); const address = formVal(form, 'address');

@@ -1,0 +1,9 @@
+{
+  "name": "@kassist/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "K-Assist API (T-012 + T-AWS-04 Batch 1): envelope, authorize() gate, idempotency/audit/outbox; Aurora Data API repositories for all aggregates (env-gated), in-memory repositories for local/dev.",
+  "main": "src/index.mjs",
+  "scripts": { "test": "node --test test" }
+}

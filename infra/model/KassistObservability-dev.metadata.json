@@ -1,0 +1,214 @@
+{
+  "/KassistObservability-dev": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals, ts-node, ts-node, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "KassistObservability-dev.template.json"
+    },
+    {
+      "type": "aws:cdk:stack-tags",
+      "data": [
+        {
+          "key": "ManagedBy",
+          "value": "cdk"
+        },
+        {
+          "key": "Project",
+          "value": "k-assist"
+        },
+        {
+          "key": "Stage",
+          "value": "dev"
+        }
+      ]
+    }
+  ],
+  "/KassistObservability-dev/MonthlyBudgetUsd": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "MonthlyBudgetUsd"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistObservabilityStack (D:\\Projects\\K-Assist\\infra\\lib\\observability-stack.ts:23:30)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistObservability-dev/BudgetAlertEmail": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BudgetAlertEmail"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistObservabilityStack (D:\\Projects\\K-Assist\\infra\\lib\\observability-stack.ts:27:30)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistObservability-dev/MonthlyBudget": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "MonthlyBudget"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistObservabilityStack (D:\\Projects\\K-Assist\\infra\\lib\\observability-stack.ts:32:19)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistObservability-dev/MonthlyBudgetName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "MonthlyBudgetName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistObservabilityStack (D:\\Projects\\K-Assist\\infra\\lib\\observability-stack.ts:67:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistObservability-dev/TeardownReminderFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "TeardownReminderFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistObservabilityStack (D:\\Projects\\K-Assist\\infra\\lib\\observability-stack.ts:68:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistObservability-dev/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistObservability-dev/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistObservability-dev/TeardownReminder/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "TeardownReminderA29392CA"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistObservabilityStack (D:\\Projects\\K-Assist\\infra\\lib\\observability-stack.ts:52:29)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistObservability-dev/TeardownReminderSchedule/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "TeardownReminderSchedule9AB00B03"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Schedule2 in aws-cdk-lib...",
+        "new KassistObservabilityStack (D:\\Projects\\K-Assist\\infra\\lib\\observability-stack.ts:60:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistObservability-dev/SchedulerRoleForTarget-1c4475/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SchedulerRoleForTarget1c44756525C8F1"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Schedule2 in aws-cdk-lib...",
+        "new KassistObservabilityStack (D:\\Projects\\K-Assist\\infra\\lib\\observability-stack.ts:60:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/KassistObservability-dev/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistObservability-dev/TeardownReminder/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "TeardownReminderServiceRole5F7CB506"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistObservabilityStack (D:\\Projects\\K-Assist\\infra\\lib\\observability-stack.ts:52:29)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:46:23)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistObservability-dev/SchedulerRoleForTarget-1c4475/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SchedulerRoleForTarget1c4475DefaultPolicyE49BBCC9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ]
+}

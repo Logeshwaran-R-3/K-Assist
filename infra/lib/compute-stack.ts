@@ -88,11 +88,35 @@ export class KassistComputeStack extends cdk.Stack {
       restApiName: `kassist-api-${stage}`,
       description: 'K-Assist API (single Business Cognito authorizer; no Admin authorizer)',
       endpointTypes: [apig.EndpointType.REGIONAL],
+      // Android WebView calls from origin https://localhost with
+      // Authorization + Idempotency-Key headers; unauthenticated OPTIONS
+      // preflight methods are required or the WebView fetch fails before
+      // the request is sent (found in Batch 3 app-driven drive).
+      defaultCorsPreflightOptions: {
+        allowOrigins: ['*'],
+        allowMethods: apig.Cors.ALL_METHODS,
+        allowHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'],
+      },
       deployOptions: {
         stageName: stage,
         throttlingBurstLimit: 100,
         throttlingRateLimit: 50,
       },
+    });
+
+    // Answer gateway-generated UNAUTHORIZED with CORS headers. Note:
+    // Cognito authorizer 401s bypass gateway responses (verified live —
+    // default {"message":"Unauthorized"} body, no CORS headers), so the
+    // WebView still cannot read an expired-token 401; the app's proactive
+    // refresh (api.js ensureFreshToken) is the mitigation.
+    new apig.CfnGatewayResponse(this, 'UnauthorizedCors', {
+      restApiId: this.api.restApiId,
+      responseType: 'UNAUTHORIZED',
+      responseParameters: {
+        'gatewayresponse.header.Access-Control-Allow-Origin': "'*'",
+        'gatewayresponse.header.Access-Control-Allow-Headers': "'Authorization,Content-Type,Idempotency-Key'",
+      },
+      responseTemplates: { 'application/json': '{"error":{"code":"UNAUTHORIZED","message":"Unauthorized"}}' },
     });
 
     const businessAuthorizer = new apig.CognitoUserPoolsAuthorizer(this, 'BusinessAuthorizer', {
@@ -152,14 +176,18 @@ export class KassistComputeStack extends cdk.Stack {
     });
 
     // Stage ARN has no CfnStage attribute getter; build it from the API id.
-    const stageArn = this.formatArn({
-      service: 'apigateway', region: '*', account: '',
-      resource: 'restapis', resourceName: `${this.api.restApiId}/stages/${stage}`,
-    });
-    new wafv2.CfnWebACLAssociation(this, 'ApiWafAssociation', {
+    // WAFv2 expects arn:aws:apigateway:<region>::/restapis/<id>/stages/<stage>
+    // (leading slash, concrete region) — both were rejected live in Batch 3.
+    const stageArn = cdk.Fn.join('', [
+      'arn:aws:apigateway:', this.region, '::/restapis/', this.api.restApiId, '/stages/', stage,
+    ]);
+    const wafAssociation = new wafv2.CfnWebACLAssociation(this, 'ApiWafAssociation', {
       resourceArn: stageArn,
       webAclArn: this.webAcl.attrArn,
     });
+    // The stage must exist before WAF can associate with it (live deploy
+    // otherwise fails NotFound despite a valid ARN).
+    if (this.api.deploymentStage) wafAssociation.node.addDependency(this.api.deploymentStage);
 
     new cdk.CfnOutput(this, 'ApiUrl', { value: this.api.url });
     new cdk.CfnOutput(this, 'ApiHandlerFunctionName', { value: this.apiHandler.functionName });

@@ -1,0 +1,757 @@
+{
+  "/KassistWorkflows-dev": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "KassistWorkflows-dev.template.json"
+    },
+    {
+      "type": "aws:cdk:stack-tags",
+      "data": [
+        {
+          "key": "ManagedBy",
+          "value": "cdk"
+        },
+        {
+          "key": "Project",
+          "value": "k-assist"
+        },
+        {
+          "key": "Stage",
+          "value": "dev"
+        }
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/RegisterOcrWorkflowArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RegisterOcrWorkflowArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:153:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/OrderOrchestrationArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderOrchestrationArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:154:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ClassifyFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClassifyFunctionEFB7FF4E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:40:24)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ExtractTextractFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExtractTextractFunction2E9A5971"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:41:31)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ExtractAltFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExtractAltFunctionB3EE3FF8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:42:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/HumanFallbackFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "HumanFallbackFunctionE821578E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:43:29)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/NormaliseFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NormaliseFunctionF81C728E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:44:25)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/PersistFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PersistFunction7D80DF08"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:45:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/MarkFailedFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "MarkFailedFunctionAB21145B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:46:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/AwaitAcceptanceFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AwaitAcceptanceFunction341BD534"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:47:31)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/DispatchRecordedFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DispatchRecordedFunctionF659C38B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:48:32)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/AwaitReceiptFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AwaitReceiptFunctionA64F8748"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:49:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ReconcileFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ReconcileFunction30829CB6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:50:25)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/NotifyRetailerFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyRetailerFunction7AA0EF04"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:51:30)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/RegisterOcrWorkflowLogs/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RegisterOcrWorkflowLogs0CCA436D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new LogGroup2 in aws-cdk-lib...",
+        "logGroup (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:90:40)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:119:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/RegisterOcrWorkflow/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RegisterOcrWorkflow72A3F58C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new StateMachine2 in aws-cdk-lib...",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:114:32)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/OrderOrchestrationLogs/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderOrchestrationLogsC84BAD67"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new LogGroup2 in aws-cdk-lib...",
+        "logGroup (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:90:40)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:150:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/OrderOrchestration/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderOrchestration7EE4B101"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new StateMachine2 in aws-cdk-lib...",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:145:31)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ClassifyFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClassifyFunctionServiceRole0927E4BC"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:40:24)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ExtractTextractFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExtractTextractFunctionServiceRole62CDF63D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:41:31)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ExtractAltFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExtractAltFunctionServiceRole67366566"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:42:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/HumanFallbackFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "HumanFallbackFunctionServiceRole9C6139BB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:43:29)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/NormaliseFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NormaliseFunctionServiceRoleA5389240"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:44:25)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/PersistFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PersistFunctionServiceRoleAE9337F2"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:45:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/MarkFailedFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "MarkFailedFunctionServiceRoleA00CCC7A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:46:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/AwaitAcceptanceFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AwaitAcceptanceFunctionServiceRoleBF8E6743"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:47:31)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/DispatchRecordedFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DispatchRecordedFunctionServiceRole57D77E5D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:48:32)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/AwaitReceiptFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AwaitReceiptFunctionServiceRole4B1E1136"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:49:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ReconcileFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ReconcileFunctionServiceRole1217CB0F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:50:25)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/NotifyRetailerFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyRetailerFunctionServiceRole9F96786D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:51:30)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/RegisterOcrWorkflow/Role/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RegisterOcrWorkflowRoleD38DE81B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new StateMachine2 in aws-cdk-lib...",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:114:32)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/OrderOrchestration/Role/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderOrchestrationRole63274967"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new StateMachine2 in aws-cdk-lib...",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:145:31)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:40:19)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ClassifyFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClassifyFunctionServiceRoleDefaultPolicy9E2FDFA1"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ExtractTextractFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExtractTextractFunctionServiceRoleDefaultPolicy58C93429"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ExtractAltFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExtractAltFunctionServiceRoleDefaultPolicy4F5C2E27"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/HumanFallbackFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "HumanFallbackFunctionServiceRoleDefaultPolicy06CD3FF7"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/NormaliseFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NormaliseFunctionServiceRoleDefaultPolicyFEB56919"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/PersistFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PersistFunctionServiceRoleDefaultPolicyEE276993"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/MarkFailedFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "MarkFailedFunctionServiceRoleDefaultPolicyC13C6257"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/AwaitAcceptanceFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AwaitAcceptanceFunctionServiceRoleDefaultPolicy6278EF36"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/DispatchRecordedFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DispatchRecordedFunctionServiceRoleDefaultPolicyE4984FC7"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/AwaitReceiptFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AwaitReceiptFunctionServiceRoleDefaultPolicyE8C8B55C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/ReconcileFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ReconcileFunctionServiceRoleDefaultPolicyD01F2C45"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/NotifyRetailerFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "NotifyRetailerFunctionServiceRoleDefaultPolicy74BA1BD1"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "stateFn (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:31:77)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/RegisterOcrWorkflow/Role/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RegisterOcrWorkflowRoleDefaultPolicy500A7089"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new StateMachine2 in aws-cdk-lib...",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:114:32)"
+      ]
+    }
+  ],
+  "/KassistWorkflows-dev/OrderOrchestration/Role/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "OrderOrchestrationRoleDefaultPolicy62CD4A29"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new StateMachine2 in aws-cdk-lib...",
+        "new KassistWorkflowsStack (D:\\Projects\\K-Assist\\infra\\lib\\workflows-stack.ts:145:31)"
+      ]
+    }
+  ]
+}

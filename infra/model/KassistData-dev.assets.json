@@ -1,0 +1,36 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "e222069417efb8e3b2035209691e2885509ebaa7bafd8b1f42a12e194ee218ae": {
+      "displayName": "PresignFunction/Code",
+      "source": {
+        "path": "asset.e222069417efb8e3b2035209691e2885509ebaa7bafd8b1f42a12e194ee218ae",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-0ef685e1": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "e222069417efb8e3b2035209691e2885509ebaa7bafd8b1f42a12e194ee218ae.zip",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    },
+    "981e6a644bd85bdc834a5e4d40ab218f0a2837b89a4a5bf6f9c3646b69942cf7": {
+      "displayName": "KassistData-dev Template",
+      "source": {
+        "path": "KassistData-dev.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-5c95096c": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "981e6a644bd85bdc834a5e4d40ab218f0a2837b89a4a5bf6f9c3646b69942cf7.json",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

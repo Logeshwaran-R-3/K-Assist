@@ -1,0 +1,221 @@
+{
+ "Description": "K-Assist Cognito identity pools (T-AWS-03)",
+ "Resources": {
+  "BusinessPoolA25E33F4": {
+   "Type": "AWS::Cognito::UserPool",
+   "Properties": {
+    "AccountRecoverySetting": {
+     "RecoveryMechanisms": [
+      {
+       "Name": "verified_email",
+       "Priority": 1
+      }
+     ]
+    },
+    "AdminCreateUserConfig": {
+     "AllowAdminCreateUserOnly": false
+    },
+    "AutoVerifiedAttributes": [],
+    "DeletionProtection": "ACTIVE",
+    "EmailVerificationMessage": "The verification code to your new account is {####}",
+    "EmailVerificationSubject": "Verify your new account",
+    "MfaConfiguration": "OFF",
+    "Policies": {
+     "PasswordPolicy": {
+      "MinimumLength": 8,
+      "RequireSymbols": false
+     }
+    },
+    "Schema": [
+     {
+      "AttributeDataType": "String",
+      "Mutable": true,
+      "Name": "account_type",
+      "StringAttributeConstraints": {
+       "MaxLength": "16",
+       "MinLength": "1"
+      }
+     },
+     {
+      "AttributeDataType": "String",
+      "Mutable": true,
+      "Name": "primary_shop_id",
+      "StringAttributeConstraints": {
+       "MaxLength": "64"
+      }
+     }
+    ],
+    "SmsVerificationMessage": "The verification code to your new account is {####}",
+    "UserPoolName": "kassist-business",
+    "UserPoolTags": {
+     "ManagedBy": "cdk",
+     "Project": "k-assist",
+     "Stage": "dev"
+    },
+    "UsernameAttributes": [
+     "phone_number"
+    ],
+    "VerificationMessageTemplate": {
+     "DefaultEmailOption": "CONFIRM_WITH_CODE",
+     "EmailMessage": "The verification code to your new account is {####}",
+     "EmailSubject": "Verify your new account",
+     "SmsMessage": "The verification code to your new account is {####}"
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "KassistIdentity-dev/BusinessPool/Resource"
+   }
+  },
+  "BusinessPoolBusinessMobileClient4571FECA": {
+   "Type": "AWS::Cognito::UserPoolClient",
+   "Properties": {
+    "AccessTokenValidity": 60,
+    "AllowedOAuthFlowsUserPoolClient": true,
+    "ClientName": "kassist-business-mobile",
+    "ExplicitAuthFlows": [
+     "ALLOW_USER_PASSWORD_AUTH",
+     "ALLOW_USER_SRP_AUTH",
+     "ALLOW_USER_AUTH",
+     "ALLOW_REFRESH_TOKEN_AUTH"
+    ],
+    "IdTokenValidity": 60,
+    "RefreshTokenValidity": 43200,
+    "SupportedIdentityProviders": [
+     "COGNITO"
+    ],
+    "TokenValidityUnits": {
+     "AccessToken": "minutes",
+     "IdToken": "minutes",
+     "RefreshToken": "minutes"
+    },
+    "UserPoolId": {
+     "Ref": "BusinessPoolA25E33F4"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistIdentity-dev/BusinessPool/BusinessMobileClient/Resource"
+   }
+  },
+  "RetailerGroupB07F55FD": {
+   "Type": "AWS::Cognito::UserPoolGroup",
+   "Properties": {
+    "Description": "Retailer (shopkeeper) accounts — coarse hint only; Aurora memberships authorise",
+    "GroupName": "retailers",
+    "Precedence": 10,
+    "UserPoolId": {
+     "Ref": "BusinessPoolA25E33F4"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistIdentity-dev/RetailerGroup/Resource"
+   }
+  },
+  "SupplierGroup70CF1B9F": {
+   "Type": "AWS::Cognito::UserPoolGroup",
+   "Properties": {
+    "Description": "Supplier/wholesaler accounts — coarse hint only",
+    "GroupName": "suppliers",
+    "Precedence": 20,
+    "UserPoolId": {
+     "Ref": "BusinessPoolA25E33F4"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistIdentity-dev/SupplierGroup/Resource"
+   }
+  },
+  "StaffGroup3C73667B": {
+   "Type": "AWS::Cognito::UserPoolGroup",
+   "Properties": {
+    "Description": "Store staff accounts — shop permissions live in Aurora shop_memberships",
+    "GroupName": "staff",
+    "Precedence": 30,
+    "UserPoolId": {
+     "Ref": "BusinessPoolA25E33F4"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistIdentity-dev/StaffGroup/Resource"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/zPSMzK31DNQTCwv1k1OydbNyUzSqw4uSUzO1kksL45Pzk/PyyzJ16sOLU4tCsjPz9FxTsuDs2EM55zM1LwSZCmoCIzrXpRfWoAsDxaoBYn4l5YUlJbU6uTlp6TqZRXrlxmZ6Rka6xkqZhVnZuoWleaVZOam6gVBaAAxPPXorgAAAA=="
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistIdentity-dev/CDKMetadata/Default"
+   }
+  }
+ },
+ "Outputs": {
+  "BusinessUserPoolId": {
+   "Value": {
+    "Ref": "BusinessPoolA25E33F4"
+   }
+  },
+  "BusinessUserPoolArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "BusinessPoolA25E33F4",
+     "Arn"
+    ]
+   }
+  },
+  "BusinessMobileClientId": {
+   "Value": {
+    "Ref": "BusinessPoolBusinessMobileClient4571FECA"
+   }
+  },
+  "DemoAuthMode": {
+   "Value": "true"
+  },
+  "ExportsOutputFnGetAttBusinessPoolA25E33F4Arn2DC1A6AC": {
+   "Value": {
+    "Fn::GetAtt": [
+     "BusinessPoolA25E33F4",
+     "Arn"
+    ]
+   },
+   "Export": {
+    "Name": "KassistIdentity-dev:ExportsOutputFnGetAttBusinessPoolA25E33F4Arn2DC1A6AC"
+   }
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

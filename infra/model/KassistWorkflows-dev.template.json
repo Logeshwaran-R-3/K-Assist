@@ -1,0 +1,2610 @@
+{
+ "Description": "K-Assist Step Functions workflows (RegisterOcrWorkflow/OrderOrchestration, T-AWS-11)",
+ "Resources": {
+  "ClassifyFunctionServiceRole0927E4BC": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ClassifyFunction/ServiceRole/Resource"
+   }
+  },
+  "ClassifyFunctionServiceRoleDefaultPolicy9E2FDFA1": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "ClassifyFunctionServiceRoleDefaultPolicy9E2FDFA1",
+    "Roles": [
+     {
+      "Ref": "ClassifyFunctionServiceRole0927E4BC"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ClassifyFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "ClassifyFunctionEFB7FF4E": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "OCR workflow: classify document route",
+    "Handler": "handlers.classify",
+    "Role": {
+     "Fn::GetAtt": [
+      "ClassifyFunctionServiceRole0927E4BC",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "ClassifyFunctionServiceRoleDefaultPolicy9E2FDFA1",
+    "ClassifyFunctionServiceRole0927E4BC"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ClassifyFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "ExtractTextractFunctionServiceRole62CDF63D": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ExtractTextractFunction/ServiceRole/Resource"
+   }
+  },
+  "ExtractTextractFunctionServiceRoleDefaultPolicy58C93429": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": "s3:GetObject",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::ImportValue": "KassistData-dev:ExportsOutputFnGetAttDocsBucketECEA003FArn8A043E5D"
+           },
+           "/registers/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::ImportValue": "KassistData-dev:ExportsOutputFnGetAttDocsBucketECEA003FArn8A043E5D"
+           },
+           "/receipts/*"
+          ]
+         ]
+        }
+       ],
+       "Sid": "ReadRegisterReceiptsOnly"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "ExtractTextractFunctionServiceRoleDefaultPolicy58C93429",
+    "Roles": [
+     {
+      "Ref": "ExtractTextractFunctionServiceRole62CDF63D"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ExtractTextractFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "ExtractTextractFunction2E9A5971": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "OCR workflow: Textract extract (EN printed)",
+    "Handler": "handlers.extractTextract",
+    "Role": {
+     "Fn::GetAtt": [
+      "ExtractTextractFunctionServiceRole62CDF63D",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "ExtractTextractFunctionServiceRoleDefaultPolicy58C93429",
+    "ExtractTextractFunctionServiceRole62CDF63D"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ExtractTextractFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "ExtractAltFunctionServiceRole67366566": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ExtractAltFunction/ServiceRole/Resource"
+   }
+  },
+  "ExtractAltFunctionServiceRoleDefaultPolicy4F5C2E27": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": "s3:GetObject",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::ImportValue": "KassistData-dev:ExportsOutputFnGetAttDocsBucketECEA003FArn8A043E5D"
+           },
+           "/registers/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::ImportValue": "KassistData-dev:ExportsOutputFnGetAttDocsBucketECEA003FArn8A043E5D"
+           },
+           "/receipts/*"
+          ]
+         ]
+        }
+       ],
+       "Sid": "ReadRegisterReceiptsOnly"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "ExtractAltFunctionServiceRoleDefaultPolicy4F5C2E27",
+    "Roles": [
+     {
+      "Ref": "ExtractAltFunctionServiceRole67366566"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ExtractAltFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "ExtractAltFunctionB3EE3FF8": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "OCR workflow: alt-OCR extract",
+    "Handler": "handlers.extractAlt",
+    "Role": {
+     "Fn::GetAtt": [
+      "ExtractAltFunctionServiceRole67366566",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "ExtractAltFunctionServiceRoleDefaultPolicy4F5C2E27",
+    "ExtractAltFunctionServiceRole67366566"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ExtractAltFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "HumanFallbackFunctionServiceRole9C6139BB": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/HumanFallbackFunction/ServiceRole/Resource"
+   }
+  },
+  "HumanFallbackFunctionServiceRoleDefaultPolicy06CD3FF7": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "HumanFallbackFunctionServiceRoleDefaultPolicy06CD3FF7",
+    "Roles": [
+     {
+      "Ref": "HumanFallbackFunctionServiceRole9C6139BB"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/HumanFallbackFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "HumanFallbackFunctionE821578E": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "OCR workflow: human transcription fallback",
+    "Handler": "handlers.humanFallback",
+    "Role": {
+     "Fn::GetAtt": [
+      "HumanFallbackFunctionServiceRole9C6139BB",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "HumanFallbackFunctionServiceRoleDefaultPolicy06CD3FF7",
+    "HumanFallbackFunctionServiceRole9C6139BB"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/HumanFallbackFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "NormaliseFunctionServiceRoleA5389240": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/NormaliseFunction/ServiceRole/Resource"
+   }
+  },
+  "NormaliseFunctionServiceRoleDefaultPolicyFEB56919": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "NormaliseFunctionServiceRoleDefaultPolicyFEB56919",
+    "Roles": [
+     {
+      "Ref": "NormaliseFunctionServiceRoleA5389240"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/NormaliseFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "NormaliseFunctionF81C728E": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "OCR workflow: normalise extracted lines",
+    "Handler": "handlers.normalise",
+    "Role": {
+     "Fn::GetAtt": [
+      "NormaliseFunctionServiceRoleA5389240",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "NormaliseFunctionServiceRoleDefaultPolicyFEB56919",
+    "NormaliseFunctionServiceRoleA5389240"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/NormaliseFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "PersistFunctionServiceRoleAE9337F2": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/PersistFunction/ServiceRole/Resource"
+   }
+  },
+  "PersistFunctionServiceRoleDefaultPolicyEE276993": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "rds-data:ExecuteStatement",
+        "rds-data:BatchExecuteStatement",
+        "rds-data:BeginTransaction",
+        "rds-data:CommitTransaction",
+        "rds-data:RollbackTransaction"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":rds:ap-south-1:180294193666:cluster:",
+          {
+           "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraCluster23D869C0CA1C7DB5"
+          }
+         ]
+        ]
+       },
+       "Sid": "PersistViaDataApi"
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraClusterSecretAttachmentDB8032DAFDEEBE73"
+       },
+       "Sid": "PersistViaDataApiSecret"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PersistFunctionServiceRoleDefaultPolicyEE276993",
+    "Roles": [
+     {
+      "Ref": "PersistFunctionServiceRoleAE9337F2"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/PersistFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "PersistFunction7D80DF08": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "OCR workflow: persist review batch (Aurora wiring T-070)",
+    "Handler": "handlers.persist",
+    "Role": {
+     "Fn::GetAtt": [
+      "PersistFunctionServiceRoleAE9337F2",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "PersistFunctionServiceRoleDefaultPolicyEE276993",
+    "PersistFunctionServiceRoleAE9337F2"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/PersistFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "MarkFailedFunctionServiceRoleA00CCC7A": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/MarkFailedFunction/ServiceRole/Resource"
+   }
+  },
+  "MarkFailedFunctionServiceRoleDefaultPolicyC13C6257": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "rds-data:ExecuteStatement",
+        "rds-data:BatchExecuteStatement",
+        "rds-data:BeginTransaction",
+        "rds-data:CommitTransaction",
+        "rds-data:RollbackTransaction"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":rds:ap-south-1:180294193666:cluster:",
+          {
+           "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraCluster23D869C0CA1C7DB5"
+          }
+         ]
+        ]
+       },
+       "Sid": "MarkFailedViaDataApi"
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraClusterSecretAttachmentDB8032DAFDEEBE73"
+       },
+       "Sid": "MarkFailedViaDataApiSecret"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "MarkFailedFunctionServiceRoleDefaultPolicyC13C6257",
+    "Roles": [
+     {
+      "Ref": "MarkFailedFunctionServiceRoleA00CCC7A"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/MarkFailedFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "MarkFailedFunctionAB21145B": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "OCR workflow: mark batch failed + notify",
+    "Handler": "handlers.markFailed",
+    "Role": {
+     "Fn::GetAtt": [
+      "MarkFailedFunctionServiceRoleA00CCC7A",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "MarkFailedFunctionServiceRoleDefaultPolicyC13C6257",
+    "MarkFailedFunctionServiceRoleA00CCC7A"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/MarkFailedFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "AwaitAcceptanceFunctionServiceRoleBF8E6743": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/AwaitAcceptanceFunction/ServiceRole/Resource"
+   }
+  },
+  "AwaitAcceptanceFunctionServiceRoleDefaultPolicy6278EF36": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "rds-data:ExecuteStatement",
+        "rds-data:BatchExecuteStatement",
+        "rds-data:BeginTransaction",
+        "rds-data:CommitTransaction",
+        "rds-data:RollbackTransaction"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":rds:ap-south-1:180294193666:cluster:",
+          {
+           "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraCluster23D869C0CA1C7DB5"
+          }
+         ]
+        ]
+       },
+       "Sid": "OrderStateViaDataApi"
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraClusterSecretAttachmentDB8032DAFDEEBE73"
+       },
+       "Sid": "OrderStateViaDataApiSecret"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "AwaitAcceptanceFunctionServiceRoleDefaultPolicy6278EF36",
+    "Roles": [
+     {
+      "Ref": "AwaitAcceptanceFunctionServiceRoleBF8E6743"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/AwaitAcceptanceFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "AwaitAcceptanceFunction341BD534": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "Order workflow: await acceptance callback",
+    "Handler": "handlers.awaitAcceptance",
+    "Role": {
+     "Fn::GetAtt": [
+      "AwaitAcceptanceFunctionServiceRoleBF8E6743",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "AwaitAcceptanceFunctionServiceRoleDefaultPolicy6278EF36",
+    "AwaitAcceptanceFunctionServiceRoleBF8E6743"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/AwaitAcceptanceFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "DispatchRecordedFunctionServiceRole57D77E5D": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/DispatchRecordedFunction/ServiceRole/Resource"
+   }
+  },
+  "DispatchRecordedFunctionServiceRoleDefaultPolicyE4984FC7": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "rds-data:ExecuteStatement",
+        "rds-data:BatchExecuteStatement",
+        "rds-data:BeginTransaction",
+        "rds-data:CommitTransaction",
+        "rds-data:RollbackTransaction"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":rds:ap-south-1:180294193666:cluster:",
+          {
+           "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraCluster23D869C0CA1C7DB5"
+          }
+         ]
+        ]
+       },
+       "Sid": "OrderStateViaDataApi"
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraClusterSecretAttachmentDB8032DAFDEEBE73"
+       },
+       "Sid": "OrderStateViaDataApiSecret"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "DispatchRecordedFunctionServiceRoleDefaultPolicyE4984FC7",
+    "Roles": [
+     {
+      "Ref": "DispatchRecordedFunctionServiceRole57D77E5D"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/DispatchRecordedFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "DispatchRecordedFunctionF659C38B": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "Order workflow: record dispatch",
+    "Handler": "handlers.dispatchRecorded",
+    "Role": {
+     "Fn::GetAtt": [
+      "DispatchRecordedFunctionServiceRole57D77E5D",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "DispatchRecordedFunctionServiceRoleDefaultPolicyE4984FC7",
+    "DispatchRecordedFunctionServiceRole57D77E5D"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/DispatchRecordedFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "AwaitReceiptFunctionServiceRole4B1E1136": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/AwaitReceiptFunction/ServiceRole/Resource"
+   }
+  },
+  "AwaitReceiptFunctionServiceRoleDefaultPolicyE8C8B55C": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "rds-data:ExecuteStatement",
+        "rds-data:BatchExecuteStatement",
+        "rds-data:BeginTransaction",
+        "rds-data:CommitTransaction",
+        "rds-data:RollbackTransaction"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":rds:ap-south-1:180294193666:cluster:",
+          {
+           "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraCluster23D869C0CA1C7DB5"
+          }
+         ]
+        ]
+       },
+       "Sid": "OrderStateViaDataApi"
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraClusterSecretAttachmentDB8032DAFDEEBE73"
+       },
+       "Sid": "OrderStateViaDataApiSecret"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "AwaitReceiptFunctionServiceRoleDefaultPolicyE8C8B55C",
+    "Roles": [
+     {
+      "Ref": "AwaitReceiptFunctionServiceRole4B1E1136"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/AwaitReceiptFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "AwaitReceiptFunctionA64F8748": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "Order workflow: await receipts per load",
+    "Handler": "handlers.awaitReceipt",
+    "Role": {
+     "Fn::GetAtt": [
+      "AwaitReceiptFunctionServiceRole4B1E1136",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "AwaitReceiptFunctionServiceRoleDefaultPolicyE8C8B55C",
+    "AwaitReceiptFunctionServiceRole4B1E1136"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/AwaitReceiptFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "ReconcileFunctionServiceRole1217CB0F": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ReconcileFunction/ServiceRole/Resource"
+   }
+  },
+  "ReconcileFunctionServiceRoleDefaultPolicyD01F2C45": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "rds-data:ExecuteStatement",
+        "rds-data:BatchExecuteStatement",
+        "rds-data:BeginTransaction",
+        "rds-data:CommitTransaction",
+        "rds-data:RollbackTransaction"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":rds:ap-south-1:180294193666:cluster:",
+          {
+           "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraCluster23D869C0CA1C7DB5"
+          }
+         ]
+        ]
+       },
+       "Sid": "OrderStateViaDataApi"
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraClusterSecretAttachmentDB8032DAFDEEBE73"
+       },
+       "Sid": "OrderStateViaDataApiSecret"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "ReconcileFunctionServiceRoleDefaultPolicyD01F2C45",
+    "Roles": [
+     {
+      "Ref": "ReconcileFunctionServiceRole1217CB0F"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ReconcileFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "ReconcileFunction30829CB6": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "Order workflow: reconcile order totals",
+    "Handler": "handlers.reconcile",
+    "Role": {
+     "Fn::GetAtt": [
+      "ReconcileFunctionServiceRole1217CB0F",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "ReconcileFunctionServiceRoleDefaultPolicyD01F2C45",
+    "ReconcileFunctionServiceRole1217CB0F"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/ReconcileFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "NotifyRetailerFunctionServiceRole9F96786D": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/NotifyRetailerFunction/ServiceRole/Resource"
+   }
+  },
+  "NotifyRetailerFunctionServiceRoleDefaultPolicy74BA1BD1": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "rds-data:ExecuteStatement",
+        "rds-data:BatchExecuteStatement",
+        "rds-data:BeginTransaction",
+        "rds-data:CommitTransaction",
+        "rds-data:RollbackTransaction"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":rds:ap-south-1:180294193666:cluster:",
+          {
+           "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraCluster23D869C0CA1C7DB5"
+          }
+         ]
+        ]
+       },
+       "Sid": "OrderStateViaDataApi"
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::ImportValue": "KassistData-dev:ExportsOutputRefAuroraClusterSecretAttachmentDB8032DAFDEEBE73"
+       },
+       "Sid": "OrderStateViaDataApiSecret"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "NotifyRetailerFunctionServiceRoleDefaultPolicy74BA1BD1",
+    "Roles": [
+     {
+      "Ref": "NotifyRetailerFunctionServiceRole9F96786D"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/NotifyRetailerFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "NotifyRetailerFunction7AA0EF04": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip"
+    },
+    "Description": "Order workflow: notify retailer of terminal outcome",
+    "Handler": "handlers.notifyRetailer",
+    "Role": {
+     "Fn::GetAtt": [
+      "NotifyRetailerFunctionServiceRole9F96786D",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 60,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "NotifyRetailerFunctionServiceRoleDefaultPolicy74BA1BD1",
+    "NotifyRetailerFunctionServiceRole9F96786D"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/NotifyRetailerFunction/Resource",
+    "aws:asset:path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "RegisterOcrWorkflowLogs0CCA436D": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "RetentionInDays": 14,
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/RegisterOcrWorkflowLogs/Resource"
+   }
+  },
+  "RegisterOcrWorkflowRoleD38DE81B": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Condition": {
+        "ArnLike": {
+         "aws:SourceArn": {
+          "Fn::Join": [
+           "",
+           [
+            "arn:",
+            {
+             "Ref": "AWS::Partition"
+            },
+            ":states:ap-south-1:180294193666:stateMachine:*"
+           ]
+          ]
+         }
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "states.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/RegisterOcrWorkflow/Role/Resource"
+   }
+  },
+  "RegisterOcrWorkflowRoleDefaultPolicy500A7089": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "ClassifyFunctionEFB7FF4E",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "ClassifyFunctionEFB7FF4E",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "HumanFallbackFunctionE821578E",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "HumanFallbackFunctionE821578E",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "NormaliseFunctionF81C728E",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "NormaliseFunctionF81C728E",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "ExtractTextractFunction2E9A5971",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "ExtractTextractFunction2E9A5971",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "MarkFailedFunctionAB21145B",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "MarkFailedFunctionAB21145B",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "ExtractAltFunctionB3EE3FF8",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "ExtractAltFunctionB3EE3FF8",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "PersistFunction7D80DF08",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "PersistFunction7D80DF08",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "logs:CreateLogDelivery",
+        "logs:GetLogDelivery",
+        "logs:UpdateLogDelivery",
+        "logs:DeleteLogDelivery",
+        "logs:ListLogDeliveries",
+        "logs:PutResourcePolicy",
+        "logs:DescribeResourcePolicies",
+        "logs:DescribeLogGroups"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords",
+        "xray:GetSamplingRules",
+        "xray:GetSamplingTargets"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "RegisterOcrWorkflowRoleDefaultPolicy500A7089",
+    "Roles": [
+     {
+      "Ref": "RegisterOcrWorkflowRoleD38DE81B"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/RegisterOcrWorkflow/Role/DefaultPolicy/Resource"
+   }
+  },
+  "RegisterOcrWorkflow72A3F58C": {
+   "Type": "AWS::StepFunctions::StateMachine",
+   "Properties": {
+    "DefinitionString": {
+     "Fn::Join": [
+      "",
+      [
+       "{\"StartAt\":\"ClassifyDocument\",\"States\":{\"ClassifyDocument\":{\"Next\":\"RouteDocument\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "ClassifyFunctionEFB7FF4E",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"RouteDocument\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.route\",\"StringEquals\":\"TEXTRACT\",\"Next\":\"ExtractTextract\"},{\"Variable\":\"$.route\",\"StringEquals\":\"ALT_OCR\",\"Next\":\"ExtractAlt\"}],\"Default\":\"HumanTranscription\"},\"HumanTranscription\":{\"Next\":\"NormaliseLines\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2},{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":2,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkBatchFailed\"}],\"Type\":\"Task\",\"TimeoutSeconds\":259200,\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "HumanFallbackFunctionE821578E",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"NormaliseLines\":{\"Next\":\"PersistReviewBatch\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "NormaliseFunctionF81C728E",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"ExtractTextract\":{\"Next\":\"NormaliseLines\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2},{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":2,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkBatchFailed\"}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "ExtractTextractFunction2E9A5971",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"MarkBatchFailed\":{\"Next\":\"OcrFailed\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "MarkFailedFunctionAB21145B",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"ExtractAlt\":{\"Next\":\"NormaliseLines\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2},{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":2,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkBatchFailed\"}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "ExtractAltFunctionB3EE3FF8",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"OcrFailed\":{\"Type\":\"Fail\",\"Cause\":\"OCR workflow failed; batch flagged for retailer review\"},\"PersistReviewBatch\":{\"Next\":\"OcrDone\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2},{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":2,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "PersistFunction7D80DF08",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"OcrDone\":{\"Type\":\"Succeed\"}},\"TimeoutSeconds\":345600}"
+      ]
+     ]
+    },
+    "LoggingConfiguration": {
+     "Destinations": [
+      {
+       "CloudWatchLogsLogGroup": {
+        "LogGroupArn": {
+         "Fn::GetAtt": [
+          "RegisterOcrWorkflowLogs0CCA436D",
+          "Arn"
+         ]
+        }
+       }
+      }
+     ],
+     "Level": "ERROR"
+    },
+    "RoleArn": {
+     "Fn::GetAtt": [
+      "RegisterOcrWorkflowRoleD38DE81B",
+      "Arn"
+     ]
+    },
+    "StateMachineName": "RegisterOcrWorkflow-dev",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "TracingConfiguration": {
+     "Enabled": true
+    }
+   },
+   "DependsOn": [
+    "RegisterOcrWorkflowRoleDefaultPolicy500A7089",
+    "RegisterOcrWorkflowRoleD38DE81B"
+   ],
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/RegisterOcrWorkflow/Resource"
+   }
+  },
+  "OrderOrchestrationLogsC84BAD67": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "RetentionInDays": 14,
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/OrderOrchestrationLogs/Resource"
+   }
+  },
+  "OrderOrchestrationRole63274967": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Condition": {
+        "ArnLike": {
+         "aws:SourceArn": {
+          "Fn::Join": [
+           "",
+           [
+            "arn:",
+            {
+             "Ref": "AWS::Partition"
+            },
+            ":states:ap-south-1:180294193666:stateMachine:*"
+           ]
+          ]
+         }
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "states.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/OrderOrchestration/Role/Resource"
+   }
+  },
+  "OrderOrchestrationRoleDefaultPolicy62CD4A29": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "AwaitAcceptanceFunction341BD534",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "AwaitAcceptanceFunction341BD534",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "NotifyRetailerFunction7AA0EF04",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "NotifyRetailerFunction7AA0EF04",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "DispatchRecordedFunctionF659C38B",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "DispatchRecordedFunctionF659C38B",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "AwaitReceiptFunctionA64F8748",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "AwaitReceiptFunctionA64F8748",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "ReconcileFunction30829CB6",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "ReconcileFunction30829CB6",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "logs:CreateLogDelivery",
+        "logs:GetLogDelivery",
+        "logs:UpdateLogDelivery",
+        "logs:DeleteLogDelivery",
+        "logs:ListLogDeliveries",
+        "logs:PutResourcePolicy",
+        "logs:DescribeResourcePolicies",
+        "logs:DescribeLogGroups"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords",
+        "xray:GetSamplingRules",
+        "xray:GetSamplingTargets"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "OrderOrchestrationRoleDefaultPolicy62CD4A29",
+    "Roles": [
+     {
+      "Ref": "OrderOrchestrationRole63274967"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/OrderOrchestration/Role/DefaultPolicy/Resource"
+   }
+  },
+  "OrderOrchestration7EE4B101": {
+   "Type": "AWS::StepFunctions::StateMachine",
+   "Properties": {
+    "DefinitionString": {
+     "Fn::Join": [
+      "",
+      [
+       "{\"StartAt\":\"AwaitAcceptance\",\"States\":{\"AwaitAcceptance\":{\"Next\":\"Accepted?\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"NotifyRetailerEnd\"}],\"Type\":\"Task\",\"TimeoutSeconds\":604800,\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke.waitForTaskToken\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "AwaitAcceptanceFunction341BD534",
+         "Arn"
+        ]
+       },
+       "\",\"Payload\":{\"taskToken.$\":\"$$.Task.Token\"}}},\"Accepted?\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.outcome\",\"StringEquals\":\"ACCEPTED\",\"Next\":\"DispatchRecorded\"}],\"Default\":\"NotifyRetailerEnd\"},\"NotifyRetailerEnd\":{\"Next\":\"OrderEnded\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "NotifyRetailerFunction7AA0EF04",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"OrderEnded\":{\"Type\":\"Fail\",\"Cause\":\"Order ended without acceptance (rejected/expired/cancelled)\"},\"DispatchRecorded\":{\"Next\":\"AwaitReceipt\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "DispatchRecordedFunctionF659C38B",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"OutstandingLoads\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.outstanding\",\"NumericGreaterThan\":0,\"Next\":\"DispatchRecorded\"}],\"Default\":\"Reconcile\"},\"AwaitReceipt\":{\"Next\":\"OutstandingLoads\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "AwaitReceiptFunctionA64F8748",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"Reconcile\":{\"Next\":\"OrderClosed\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.ClientExecutionTimeoutException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"Lambda.SdkClientException\"],\"IntervalSeconds\":2,\"MaxAttempts\":6,\"BackoffRate\":2}],\"Type\":\"Task\",\"Resource\":\"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":states:::lambda:invoke\",\"Parameters\":{\"FunctionName\":\"",
+       {
+        "Fn::GetAtt": [
+         "ReconcileFunction30829CB6",
+         "Arn"
+        ]
+       },
+       "\",\"Payload.$\":\"$\"}},\"OrderClosed\":{\"Type\":\"Succeed\"}},\"TimeoutSeconds\":31536000}"
+      ]
+     ]
+    },
+    "LoggingConfiguration": {
+     "Destinations": [
+      {
+       "CloudWatchLogsLogGroup": {
+        "LogGroupArn": {
+         "Fn::GetAtt": [
+          "OrderOrchestrationLogsC84BAD67",
+          "Arn"
+         ]
+        }
+       }
+      }
+     ],
+     "Level": "ERROR"
+    },
+    "RoleArn": {
+     "Fn::GetAtt": [
+      "OrderOrchestrationRole63274967",
+      "Arn"
+     ]
+    },
+    "StateMachineName": "OrderOrchestration-dev",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "TracingConfiguration": {
+     "Enabled": true
+    }
+   },
+   "DependsOn": [
+    "OrderOrchestrationRoleDefaultPolicy62CD4A29",
+    "OrderOrchestrationRole63274967"
+   ],
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/OrderOrchestration/Resource"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/1WO3WrDMAyFn6X3irYmsLHLtdAx6NhoHiCojpq6cexQyS3D+N1H0hW2q/Mj+HRKLJ9f8HFBVylM2xfO7jHVSqYHukqTHA37ljBtojdqg4f1wd99BksDpl1wPNWzfgVnzfcUby6DVA2JsAq+TgJS4SqannVFwiDK4+GXJ5jqaAxzCxuyDtbHYA1DraT8QeZo/fznb87/AY2S9ILbefS7v4SewYVOMG1D93YOcZwAd58zzJNqpc76bjp9Rh2jZvChZTzJw6V8wmWFy8VJrC3O0asdGHc3/QGR8I7fPAEAAA=="
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistWorkflows-dev/CDKMetadata/Default"
+   }
+  }
+ },
+ "Outputs": {
+  "RegisterOcrWorkflowArn": {
+   "Value": {
+    "Ref": "RegisterOcrWorkflow72A3F58C"
+   }
+  },
+  "OrderOrchestrationArn": {
+   "Value": {
+    "Ref": "OrderOrchestration7EE4B101"
+   }
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

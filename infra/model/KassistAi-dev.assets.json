@@ -1,0 +1,36 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141": {
+      "displayName": "TranscribeConsumer/Code",
+      "source": {
+        "path": "asset.814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-639cbf0e": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141.zip",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    },
+    "9be7e3ff1ddc88f1a435ed375264e05e4b7879abdbd4966199f2c8055a3f20b9": {
+      "displayName": "KassistAi-dev Template",
+      "source": {
+        "path": "KassistAi-dev.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-1e3ad2f5": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "9be7e3ff1ddc88f1a435ed375264e05e4b7879abdbd4966199f2c8055a3f20b9.json",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

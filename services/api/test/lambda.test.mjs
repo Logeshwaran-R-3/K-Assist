@@ -67,6 +67,31 @@ test('staff JWT gains shop scope from active memberships (T-020 slice)', async (
   assert.deepEqual(JSON.parse(after.body).shopIds, ['shop-1']);
 });
 
+test('queryStringParameters are forwarded to the core parser (Batch 3 live regression)', async () => {
+  const res = await handler({
+    httpMethod: 'GET', path: '/bid-cards', headers: {}, ...claims(),
+    queryStringParameters: { requestId: 'req-does-not-exist' },
+  });
+  // The requestId reached the core (named in the error) instead of being
+  // dropped to null by the adapter.
+  assert.equal(res.statusCode, 404);
+  assert.match(JSON.parse(res.body).error.message, /req-does-not-exist/);
+});
+
+test('every response carries CORS headers for the WebView origin (Batch 3 live fix)', async () => {
+  // Android WebView (https://localhost) blocks responses without ACAO;
+  // preflight is handled by API Gateway, actual responses by these headers.
+  const ok = await handler({ httpMethod: 'GET', path: '/health', headers: {} });
+  const unauth = await handler({ httpMethod: 'GET', path: '/me', headers: {} });
+  const bad = await handler({ httpMethod: 'POST', path: '/shops/verification', headers: {}, body: '{nope', ...claims() });
+  for (const res of [ok, unauth, bad]) {
+    assert.equal(res.headers['access-control-allow-origin'], '*');
+    assert.match(res.headers['access-control-allow-headers'], /idempotency-key/);
+    assert.match(res.headers['access-control-allow-headers'], /authorization/);
+    assert.equal(res.headers['cache-control'], 'no-store');
+  }
+});
+
 test('malformed JSON body -> 400 VALIDATION, never reaches the core', async () => {
   const res = await handler({ httpMethod: 'POST', path: '/shops/verification', headers: {}, body: '{nope', ...claims() });
   assert.equal(res.statusCode, 400);

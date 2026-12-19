@@ -1,0 +1,822 @@
+{
+ "Description": "K-Assist AI/geo ports (Transcribe/Textract/Location/Bedrock-flag, T-AWS-09/10/14/17)",
+ "Resources": {
+  "AltOcrSecret24110831": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "GenerateSecretString": {
+     "ExcludePunctuation": true,
+     "PasswordLength": 32
+    },
+    "KmsKeyId": {
+     "Fn::ImportValue": "KassistData-dev:ExportsOutputFnGetAttKassistKey4423A68AArnFA6BD1F2"
+    },
+    "Name": "kassist/dev/alt-ocr",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/AltOcrSecret/Resource"
+   }
+  },
+  "PlaceIndex": {
+   "Type": "AWS::Location::PlaceIndex",
+   "Properties": {
+    "DataSource": "Esri",
+    "IndexName": "kassist-places-dev",
+    "PricingPlan": "RequestBasedUsage",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/PlaceIndex"
+   }
+  },
+  "TranscribeConsumerServiceRoleBE87DE8D": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/TranscribeConsumer/ServiceRole/Resource"
+   }
+  },
+  "TranscribeConsumerServiceRoleDefaultPolicyC44486A2": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "transcribe:StartTranscriptionJob",
+        "transcribe:GetTranscriptionJob"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":transcribe:ap-south-1:180294193666:transcription-job/kassist-dev-*"
+         ]
+        ]
+       },
+       "Sid": "TranscribeOwnJobsOnly"
+      },
+      {
+       "Action": "s3:GetObject",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Fn::ImportValue": "KassistData-dev:ExportsOutputFnGetAttDocsBucketECEA003FArn8A043E5D"
+          },
+          "/audio/*"
+         ]
+        ]
+       },
+       "Sid": "ReadAudioWriteTranscript"
+      },
+      {
+       "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueUrl",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::ImportValue": "KassistEvents-dev:ExportsOutputFnGetAttSttQueue4DA912D0ArnC58F49C8"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "TranscribeConsumerServiceRoleDefaultPolicyC44486A2",
+    "Roles": [
+     {
+      "Ref": "TranscribeConsumerServiceRoleBE87DE8D"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/TranscribeConsumer/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "TranscribeConsumer6B97E0B3": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141.zip"
+    },
+    "Description": "Starts Transcribe batch jobs from stt-jobs (T-AWS-09)",
+    "Environment": {
+     "Variables": {
+      "DOCS_BUCKET_NAME": {
+       "Fn::ImportValue": "KassistData-dev:ExportsOutputRefDocsBucketECEA003FBE2AA417"
+      },
+      "STAGE": "dev",
+      "TRANSCRIBE_ENABLED": "true"
+     }
+    },
+    "Handler": "transcribe-index.handler",
+    "Role": {
+     "Fn::GetAtt": [
+      "TranscribeConsumerServiceRoleBE87DE8D",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 120,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "TranscribeConsumerServiceRoleDefaultPolicyC44486A2",
+    "TranscribeConsumerServiceRoleBE87DE8D"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/TranscribeConsumer/Resource",
+    "aws:asset:path": "asset.814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "TranscribeConsumerSqsEventSourceKassistEventsdevSttQueue2B3F76E57248B2C6": {
+   "Type": "AWS::Lambda::EventSourceMapping",
+   "Properties": {
+    "EventSourceArn": {
+     "Fn::ImportValue": "KassistEvents-dev:ExportsOutputFnGetAttSttQueue4DA912D0ArnC58F49C8"
+    },
+    "FunctionName": {
+     "Ref": "TranscribeConsumer6B97E0B3"
+    },
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/TranscribeConsumer/SqsEventSource:KassistEventsdevSttQueue2B3F76E5/Resource"
+   }
+  },
+  "OcrConsumerServiceRoleE52C16EE": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/OcrConsumer/ServiceRole/Resource"
+   }
+  },
+  "OcrConsumerServiceRoleDefaultPolicy79FFB335": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "textract:AnalyzeDocument",
+        "textract:DetectDocumentText"
+       ],
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "TextractActionsOnly"
+      },
+      {
+       "Action": "s3:GetObject",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::ImportValue": "KassistData-dev:ExportsOutputFnGetAttDocsBucketECEA003FArn8A043E5D"
+           },
+           "/registers/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::ImportValue": "KassistData-dev:ExportsOutputFnGetAttDocsBucketECEA003FArn8A043E5D"
+           },
+           "/receipts/*"
+          ]
+         ]
+        }
+       ],
+       "Sid": "ReadRegisterReceipts"
+      },
+      {
+       "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueUrl",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::ImportValue": "KassistEvents-dev:ExportsOutputFnGetAttOcrFollowupQueueAD5B2970ArnD1D9C6BE"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "OcrConsumerServiceRoleDefaultPolicy79FFB335",
+    "Roles": [
+     {
+      "Ref": "OcrConsumerServiceRoleE52C16EE"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/OcrConsumer/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "OcrConsumerCCCA4A4A": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141.zip"
+    },
+    "Description": "Routes OCR jobs: Textract EN-printed, alt/human fallback (T-AWS-10)",
+    "Environment": {
+     "Variables": {
+      "DOCS_BUCKET_NAME": {
+       "Fn::ImportValue": "KassistData-dev:ExportsOutputRefDocsBucketECEA003FBE2AA417"
+      },
+      "ALT_OCR_SECRET_ARN": {
+       "Ref": "AltOcrSecret24110831"
+      }
+     }
+    },
+    "Handler": "textract-index.handler",
+    "Role": {
+     "Fn::GetAtt": [
+      "OcrConsumerServiceRoleE52C16EE",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 120,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "OcrConsumerServiceRoleDefaultPolicy79FFB335",
+    "OcrConsumerServiceRoleE52C16EE"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/OcrConsumer/Resource",
+    "aws:asset:path": "asset.814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "OcrConsumerSqsEventSourceKassistEventsdevOcrFollowupQueue263F0EA5D9FD61BB": {
+   "Type": "AWS::Lambda::EventSourceMapping",
+   "Properties": {
+    "EventSourceArn": {
+     "Fn::ImportValue": "KassistEvents-dev:ExportsOutputFnGetAttOcrFollowupQueueAD5B2970ArnD1D9C6BE"
+    },
+    "FunctionName": {
+     "Ref": "OcrConsumerCCCA4A4A"
+    },
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/OcrConsumer/SqsEventSource:KassistEventsdevOcrFollowupQueue263F0EA5/Resource"
+   }
+  },
+  "GeocodeFunctionServiceRole39E6ACF5": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/GeocodeFunction/ServiceRole/Resource"
+   }
+  },
+  "GeocodeFunctionServiceRoleDefaultPolicy7DAFAE1A": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": "location:SearchPlaceByText",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":location:ap-south-1:180294193666:place-index/kassist-places-dev"
+         ]
+        ]
+       },
+       "Sid": "SearchOwnPlaceIndexOnly"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "GeocodeFunctionServiceRoleDefaultPolicy7DAFAE1A",
+    "Roles": [
+     {
+      "Ref": "GeocodeFunctionServiceRole39E6ACF5"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/GeocodeFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "GeocodeFunction62AA8599": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141.zip"
+    },
+    "Description": "Write-time geocoding with manual-pin fallback (T-AWS-14)",
+    "Environment": {
+     "Variables": {
+      "PLACE_INDEX_NAME": "kassist-places-dev"
+     }
+    },
+    "Handler": "location-index.handler",
+    "Role": {
+     "Fn::GetAtt": [
+      "GeocodeFunctionServiceRole39E6ACF5",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 30,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "GeocodeFunctionServiceRoleDefaultPolicy7DAFAE1A",
+    "GeocodeFunctionServiceRole39E6ACF5"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/GeocodeFunction/Resource",
+    "aws:asset:path": "asset.814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "BedrockAssistFunctionServiceRole7FBEEB2E": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/BedrockAssistFunction/ServiceRole/Resource"
+   }
+  },
+  "BedrockAssistFunctionServiceRoleDefaultPolicy52132002": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "BedrockAssistFunctionServiceRoleDefaultPolicy52132002",
+    "Roles": [
+     {
+      "Ref": "BedrockAssistFunctionServiceRole7FBEEB2E"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/BedrockAssistFunction/ServiceRole/DefaultPolicy/Resource"
+   }
+  },
+  "BedrockAssistFunctionA3F7E035": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+     "S3Key": "814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141.zip"
+    },
+    "Description": "Optional Bedrock candidate ranking, flag-gated OFF (T-AWS-17)",
+    "Environment": {
+     "Variables": {
+      "BEDROCK_ASSIST_ENABLED": "false",
+      "BEDROCK_MODEL_ID": ""
+     }
+    },
+    "Handler": "bedrock-index.handler",
+    "Role": {
+     "Fn::GetAtt": [
+      "BedrockAssistFunctionServiceRole7FBEEB2E",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "Project",
+      "Value": "k-assist"
+     },
+     {
+      "Key": "Stage",
+      "Value": "dev"
+     }
+    ],
+    "Timeout": 30,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "BedrockAssistFunctionServiceRoleDefaultPolicy52132002",
+    "BedrockAssistFunctionServiceRole7FBEEB2E"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/BedrockAssistFunction/Resource",
+    "aws:asset:path": "asset.814a42bb29ef5a41e9dc9edddac4873fa463245e46dfd93e3028ae77d9f6f141",
+    "aws:asset:is-bundled": false,
+    "aws:asset:property": "Code"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/2WNz2rDMAzGn6V3R1sT2NhxLR3sUFqaByiqowY3jhwiud0IfvfhZOyy0+/7I/GVUL6+wfMKH1LYpiu8u8BUK9rO4EPOk5AdSaVHxpZGmOrZm+2VF5WMDxbVBYbtlY8eLX1yQ1/GY39pEKaPyDbX+eVP7+7EWoc4WtrjMDhuc/0/TcZhD9MpeMoHM4/BO/ud7aKSkeqMIqQC7xlGKthE25FuUCiZOawV29+ZQ9QhajIcGoKbPN3LF1hXsF7dxLlijKyuJzgt/AEeuT57IAEAAA=="
+   },
+   "Metadata": {
+    "aws:cdk:path": "KassistAi-dev/CDKMetadata/Default"
+   }
+  }
+ },
+ "Outputs": {
+  "TranscribeConsumerFunctionName": {
+   "Value": {
+    "Ref": "TranscribeConsumer6B97E0B3"
+   }
+  },
+  "OcrConsumerFunctionName": {
+   "Value": {
+    "Ref": "OcrConsumerCCCA4A4A"
+   }
+  },
+  "GeocodeFunctionName": {
+   "Value": {
+    "Ref": "GeocodeFunction62AA8599"
+   }
+  },
+  "BedrockAssistFunctionName": {
+   "Value": {
+    "Ref": "BedrockAssistFunctionA3F7E035"
+   }
+  },
+  "AltOcrSecretArn": {
+   "Value": {
+    "Ref": "AltOcrSecret24110831"
+   }
+  },
+  "PlaceIndexName": {
+   "Value": "kassist-places-dev"
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

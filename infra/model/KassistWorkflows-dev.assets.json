@@ -1,0 +1,36 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f": {
+      "displayName": "ClassifyFunction/Code",
+      "source": {
+        "path": "asset.e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-639d190a": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "e394cc1d38f0860b7e16ef3eb55057cac5ba2fc8b787eb811bd0b3cdd617f31f.zip",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    },
+    "3946ca6252fa1457f4f53a331a71807e1fd399312e0a96aff43d7bcc800edf45": {
+      "displayName": "KassistWorkflows-dev Template",
+      "source": {
+        "path": "KassistWorkflows-dev.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-ae8e2f15": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "3946ca6252fa1457f4f53a331a71807e1fd399312e0a96aff43d7bcc800edf45.json",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

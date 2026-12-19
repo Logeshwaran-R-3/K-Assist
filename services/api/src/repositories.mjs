@@ -5,6 +5,7 @@
 // same contract against the 0001 schema over the Data API.
 // Status mapping: skeleton 'Removed' <-> DB 'Revoked' on memberships.
 import { param, rowsToObjects, rowToObject } from './aurora-client.mjs';
+import { ApiError } from './authz.mjs';
 
 const DB_STATUS = { Invited: 'Invited', Active: 'Active', Removed: 'Revoked' };
 const SKEL_STATUS = { Invited: 'Invited', Active: 'Active', Revoked: 'Removed' };
@@ -24,6 +25,12 @@ export function createMemoryRepositories(backingsOrStaffStore) {
   const supplierStore = b.supplierStore;
   const notifyStore = b.notifyStore;
   const repos = {};
+  // Shop-row creation at onboarding (Batch 3): memory mode keeps the
+  // client/principal-supplied shop id ('shop-1' in tests) — there are no
+  // FK rows to satisfy. Aurora mode creates users/shops/membership rows.
+  repos.shops = {
+    async ensureOwnerShop({ desiredShopId, userRef }) { return desiredShopId || userRef; },
+  };
   if (staffStore) {
     repos.memberships = {
       nextId() { return `staff-${++staffStore.seq}`; },
@@ -235,7 +242,7 @@ function membershipFromRow(row) {
     userId: row.user_id ?? null,
     mobile: row.mobile_e164 ?? null,
     name: null, // 0001 users has no display-name column (schema gap noted)
-    perms: Array.isArray(row.permissions) ? row.permissions : JSON.parse(row.permissions ?? '[]'),
+    perms: (() => { try { const v = Array.isArray(row.permissions) ? row.permissions : JSON.parse(row.permissions ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })(),
     status: SKEL_STATUS[row.status] ?? row.status,
     invitedBy: row.invited_by ?? null,
     createdAt: row.created_at ?? null,
@@ -985,7 +992,11 @@ export function createAuroraRepositories(client, backings = {}) {
       async listProjectionKeys(shopId) {
         return (await many('SELECT variant_id FROM inventory_projection WHERE shop_id::text = :shopId', [param('shopId', shopId)])).map((r) => r.variant_id);
       },
-      async listMovements(shopId, variantId) {
+      async listMovements(arg1, arg2) {
+        // Contract matches the memory repo: listMovements({ shopId, variantId }).
+        // (Positional form kept as fallback; the object form is what
+        // inventory.mjs calls — a drift here silently returned no rows live.)
+        const { shopId, variantId } = (arg1 && typeof arg1 === 'object') ? arg1 : { shopId: arg1, variantId: arg2 };
         const clauses = ['shop_id::text = :shopId'];
         const params = [param('shopId', shopId)];
         if (variantId) { clauses.push('variant_id::text = :variantId'); params.push(param('variantId', variantId)); }
@@ -1700,6 +1711,47 @@ export function createAuroraRepositories(client, backings = {}) {
           });
           return disc;
         },
+      },
+    },
+    // Onboarding shop rows (Batch 3): the verification route's shop must
+    // exist as real users/shops/shop_memberships/business_verifications
+    // rows or every FK-referencing aggregate insert fails loudly.
+    shops: {
+      async ensureOwnerShop({ userRef, mobile, shopName, category, address, lat, lng, gstin, status, reasons, desiredShopId }) {
+        return tx(async (txId) => {
+          let user = await one('SELECT id FROM users WHERE cognito_sub = :r LIMIT 1', [param('r', userRef)], txId);
+          if (!user) {
+            if (!mobile) throw new ApiError(503, 'CONFIG', 'Shop creation needs the signed-in mobile number (phone_number claim)');
+            const uid = uuid();
+            await q('INSERT INTO users (id, cognito_sub, mobile_e164) VALUES (:id::uuid, :sub, :mob)', [param('id', uid), param('sub', userRef), param('mob', mobile)], txId);
+            user = { id: uid };
+          }
+          const shopId = isUuid(desiredShopId) ? desiredShopId : uuid();
+          const existing = await one('SELECT id FROM shops WHERE id::text = :id LIMIT 1', [param('id', shopId)], txId);
+          if (!existing) {
+            const cat = ['Grocery', 'Pharmacy', 'Others'].includes(category) ? category : 'Others';
+            await q(
+              `INSERT INTO shops (id, owner_user_id, name, category, address_text, lat, lng, regulatory_gate)
+               VALUES (:id::uuid, :uid::uuid, :name, :cat, :addr, :lat, :lng, :gate)`,
+              [param('id', shopId), param('uid', user.id), param('name', shopName?.trim() ? shopName : 'Shop'), param('cat', cat), param('addr', address || null), param('lat', lat ?? null), param('lng', lng ?? null), param('gate', cat === 'Pharmacy')],
+              txId,
+            );
+            await q(
+              `INSERT INTO shop_memberships (id, shop_id, user_id, role, permissions, status)
+               VALUES (:id::uuid, :shop::uuid, :uid::uuid, 'Owner', '[]'::jsonb, 'Active')`,
+              [param('id', uuid()), param('shop', shopId), param('uid', user.id)],
+              txId,
+            );
+          }
+          const dbStatus = status === 'Verified' ? 'Verified' : 'Requires Review';
+          await q(
+            `INSERT INTO business_verifications (id, shop_id, gstin, status, review_reason)
+             VALUES (:id::uuid, :shop::uuid, :gstin, :status, :reason)`,
+            [param('id', uuid()), param('shop', shopId), param('gstin', gstin || null), param('status', dbStatus), param('reason', (reasons ?? []).join(',') || null)],
+            txId,
+          );
+          return shopId;
+        });
       },
     },
     // Cross-cutting ops persistence (T-AWS-04): idempotency responses,

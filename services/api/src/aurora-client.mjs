@@ -73,7 +73,62 @@ function envCredentials(env = process.env) {
   };
 }
 
-export function createAuroraClient(config, { fetchImpl = globalThis.fetch, credentials, now } = {}) {
+const UUID_SHAPE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Data API string parameters arrive as typed text; PostgreSQL rejects
+// text→uuid assignment without a cast (42804, found live in Batch 3).
+// Rewrite UUID-shaped parameters to :name::uuid, but only inside
+// VALUES(...) lists and UPDATE SET assignments — WHERE comparisons keep
+// their existing ::text casts against uuid columns and plain equality
+// against text columns (e.g. cognito_sub), which a blind cast would break.
+export function castUuidParamsInValues(sql, params = []) {
+  // Same 42804 class for jsonb columns: JSON-shaped string params get ::jsonb.
+  const castTypes = new Map();
+  for (const p of params ?? []) {
+    const v = p?.value?.stringValue;
+    if (typeof v !== 'string') continue;
+    if (UUID_SHAPE_RE.test(v)) castTypes.set(p.name, 'uuid');
+    else if (/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v.trim())) castTypes.set(p.name, 'timestamptz');
+    else {
+      const t = v.trim();
+      if ((t.startsWith('{') && t.endsWith('}')) || (t.startsWith('[') && t.endsWith(']'))) {
+        try { JSON.parse(t); castTypes.set(p.name, 'jsonb'); } catch { /* not JSON: leave as text */ }
+      }
+    }
+  }
+  if (!castTypes.size) return sql;
+  let out = '';
+  let i = 0;
+  let inValues = 0; // paren depth inside VALUES(...)
+  let inSet = false;
+  let inSingle = false;
+  while (i < sql.length) {
+    const c = sql[i];
+    if (inSingle) { out += c; if (c === "'") inSingle = false; i++; continue; }
+    if (c === "'") { inSingle = true; out += c; i++; continue; }
+    if (inValues === 0 && !inSet) {
+      const rest = sql.slice(i);
+      if (/^values\s*\(/i.test(rest)) { inValues = 1; const m = rest.match(/^values\s*\(/i)[0]; out += m; i += m.length; continue; }
+      if (/^set\b/i.test(rest)) { inSet = true; out += 'SET'; i += 3; continue; }
+    }
+    if (inSet && /^where\b/i.test(sql.slice(i))) { inSet = false; }
+    if (c === '(' && inValues > 0) inValues++;
+    else if (c === ')' && inValues > 0) inValues--;
+    if ((inValues > 0 || inSet) && c === ':') {
+      const m = sql.slice(i).match(/^:([A-Za-z_][A-Za-z0-9_]*)/);
+      if (m && castTypes.has(m[1]) && sql.slice(i + m[0].length, i + m[0].length + 2) !== '::') {
+        out += `${m[0]}::${castTypes.get(m[1])}`;
+        i += m[0].length;
+        continue;
+      }
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
+export function createAuroraClient(config, { fetchImpl = globalThis.fetch, credentials, now, resumeRetryDelaysMs = [2000, 4000, 6000, 8000] } = {}) {
   if (typeof fetchImpl !== 'function') throw new ApiError(503, 'CONFIG', 'fetch is not available for the Aurora Data API client');
   const base = `https://rds-data.${config.region}.amazonaws.com`;
   // Live Data API paths (verified against the dev cluster in Batch 2): the
@@ -82,29 +137,40 @@ export function createAuroraClient(config, { fetchImpl = globalThis.fetch, crede
   // mistaken for success (see error-envelope check below).
   const operationPaths = { ExecuteStatement: 'Execute', BeginTransaction: 'BeginTransaction', CommitTransaction: 'CommitTransaction', RollbackTransaction: 'RollbackTransaction' };
   async function call(operation, body) {
-    let res;
     const url = `${base}/${operationPaths[operation] ?? operation}`;
     const payloadStr = JSON.stringify(body);
     const creds = credentials ?? envCredentials();
     const headers = creds
       ? signRdsDataRequest({ url, body: payloadStr, region: config.region, credentials: creds, date: now ? now() : new Date() })
       : { 'content-type': 'application/json' };
-    try {
-      res = await fetchImpl(url, { method: 'POST', headers, body: payloadStr });
-    } catch (e) {
-      throw new ApiError(503, 'AURORA_UNAVAILABLE', `Aurora Data API unreachable: ${e.message}`);
+    // Serverless v2 min-ACU 0 auto-pauses: the first call after idle gets
+    // "resuming after being auto-paused" for ~30s. Retry those transient
+    // failures with backoff instead of surfacing a 503/502 (Batch 3 live).
+    for (let attempt = 0; ; attempt++) {
+      let res;
+      try {
+        res = await fetchImpl(url, { method: 'POST', headers, body: payloadStr });
+      } catch (e) {
+        throw new ApiError(503, 'AURORA_UNAVAILABLE', `Aurora Data API unreachable: ${e.message}`);
+      }
+      const payload = await res.json().catch(() => ({}));
+      const failureText = payload?.message ?? payload?.Output?.__type ?? '';
+      const isResuming = /resuming|auto-paused/i.test(failureText);
+      if (isResuming && attempt < resumeRetryDelaysMs.length) {
+        await new Promise((r) => setTimeout(r, resumeRetryDelaysMs[attempt]));
+        continue;
+      }
+      if (!res.ok) {
+        throw new ApiError(503, 'AURORA_UNAVAILABLE', `Aurora Data API ${operation} failed (${res.status}): ${payload.message ?? payload.error ?? 'unknown'}`);
+      }
+      // Error envelopes can arrive with HTTP 200 (e.g. UnknownOperationException
+      // from a wrong path): treat any Output.__type / message payload as failure.
+      const envelopeType = payload?.Output?.__type;
+      if (envelopeType || payload?.message) {
+        throw new ApiError(503, 'AURORA_UNAVAILABLE', `Aurora Data API ${operation} failed: ${envelopeType ?? payload.message}`);
+      }
+      return payload;
     }
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new ApiError(503, 'AURORA_UNAVAILABLE', `Aurora Data API ${operation} failed (${res.status}): ${payload.message ?? payload.error ?? 'unknown'}`);
-    }
-    // Error envelopes can arrive with HTTP 200 (e.g. UnknownOperationException
-    // from a wrong path): treat any Output.__type / message payload as failure.
-    const envelopeType = payload?.Output?.__type;
-    if (envelopeType || payload?.message) {
-      throw new ApiError(503, 'AURORA_UNAVAILABLE', `Aurora Data API ${operation} failed: ${envelopeType ?? payload.message}`);
-    }
-    return payload;
   }
   const client = {
     config,
@@ -113,7 +179,7 @@ export function createAuroraClient(config, { fetchImpl = globalThis.fetch, crede
         secretArn: config.secretArn,
         resourceArn: config.resourceArn,
         database: config.database,
-        sql,
+        sql: castUuidParamsInValues(sql, params),
         parameters: params,
         includeResultMetadata: true,
         ...(transactionId ? { transactionId } : {}),

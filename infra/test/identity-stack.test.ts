@@ -44,6 +44,28 @@ function poolByName(template: any, name: string): [string, any] {
   return found!;
 }
 
+test('demoAuth variant (Batch 3, dev only): no EUM params/role/SmsConfiguration, password flow on', () => {
+  const outdir = fs.mkdtempSync(path.join(__dirname, '.tmp-cdk-out-'));
+  try {
+    const app = new cdk.App({ context: { stage: 'dev', demoAuth: 'true' }, outdir });
+    const stack = new KassistIdentityStack(app, 'KassistIdentity-dev');
+    const demoTemplate: any = Template.fromStack(stack).toJSON();
+    const [, demoPool] = poolByName(demoTemplate, 'kassist-business');
+    assert.equal(demoPool.Properties.SmsConfiguration, undefined, 'demo pool must carry no SmsConfiguration (no SMS path at all)');
+    assert.equal(demoPool.Properties.MfaConfiguration, 'OFF');
+    const paramNames = Object.keys(demoTemplate.Parameters ?? {});
+    for (const banned of ['EumsOriginationIdentityArn', 'EumsInEntityId', 'EumsInTemplateId']) {
+      assert.ok(!paramNames.includes(banned), `${banned} must not be declared in demo-auth mode`);
+    }
+    assert.equal(resourcesOf(demoTemplate, 'AWS::IAM::Role').length, 0, 'no EUM SMS role in demo-auth mode');
+    const demoClient = resourcesOf(demoTemplate, 'AWS::Cognito::UserPoolClient')[0][1];
+    assert.ok((demoClient.Properties.ExplicitAuthFlows ?? []).includes('ALLOW_USER_PASSWORD_AUTH'), 'demo client allows USER_PASSWORD_AUTH');
+    assert.equal(demoTemplate.Outputs?.DemoAuthMode?.Value, 'true');
+  } finally {
+    fs.rmSync(outdir, { recursive: true, force: true });
+  }
+});
+
 const template = synth();
 const [businessPoolId, businessPool] = poolByName(template, 'kassist-business');
 const businessProps = businessPool.Properties;

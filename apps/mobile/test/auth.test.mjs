@@ -44,6 +44,10 @@ function cognitoStub(opts = {}) {
           ChallengeParameters: { USERNAME: body.AuthParameters.USERNAME },
         });
       }
+      if (op === 'InitiateAuth' && body.AuthFlow === 'USER_PASSWORD_AUTH') {
+        if (body.AuthParameters.PASSWORD !== 'Demo1234') return jsonRes(400, { __type: 'NotAuthorizedException', message: 'Incorrect username or password.' });
+        return jsonRes(200, { AuthenticationResult: { AccessToken: 'at-demo', IdToken: 'it-demo', RefreshToken: 'rt-demo', ExpiresIn: 3600, TokenType: 'Bearer' } });
+      }
       if (op === 'SignUp') return jsonRes(200, { UserConfirmed: false, UserSub: 'sub-new' });
       if (op === 'RespondToAuthChallenge') {
         const code = body.ChallengeResponses.SIGNIN_CONFIRMATION_CODE
@@ -62,7 +66,7 @@ function cognitoStub(opts = {}) {
     }
     // App API stub: first call 401s (expired token), retry after refresh 200s.
     const authz = (init.headers || {}).Authorization || '';
-    if (authz === 'Bearer at-1') return jsonRes(401, { error: { code: 'UNAUTHORIZED', message: 'expired' } });
+    if (authz === 'Bearer it-1') return jsonRes(401, { error: { code: 'UNAUTHORIZED', message: 'expired' } });
     return jsonRes(200, { userId: 'u-1', role: 'Retailer', shopIds: ['shop-1'] });
   };
   return { calls, fetchImpl };
@@ -86,6 +90,27 @@ function loadApi({ config = LIVE_CFG, fetchImpl } = {}) {
   vm.runInContext(API_SRC, sandbox, { filename: 'api.js' });
   return { API: sandbox.window.KASSIST_API, store };
 }
+
+test('auth: demoAuth mode (Batch 3) signs seeded users in with demo OTP 123456 via USER_PASSWORD_AUTH, no SMS challenge', async () => {
+  const { calls, fetchImpl } = cognitoStub();
+  const { API, store } = loadApi({ config: { ...LIVE_CFG, apiPrefix: '', demoAuth: true, demoPassword: 'Demo1234' }, fetchImpl });
+  assert.equal(API.demoAuth, true);
+  const req = await API.auth.requestOtp('9000000001');
+  assert.equal(req.demo, true);
+  assert.equal(calls.length, 0, 'demo requestOtp must not call Cognito (no SMS)');
+  await assert.rejects(() => API.auth.verifyOtp('000000'), (e) => e.code === 'INVALID_OTP');
+  const out = await API.auth.verifyOtp('123456');
+  assert.equal(out.signedIn, true);
+  assert.equal(out.demo, true);
+  assert.equal(store.get('kassist_id_token'), 'it-demo');
+  const init = calls.find((c) => c.op === 'InitiateAuth');
+  assert.equal(init.body.AuthFlow, 'USER_PASSWORD_AUTH');
+  assert.equal(init.body.AuthParameters.USERNAME, '+919000000001');
+  // Stage-root prefix: app calls go to {base}{path} with no /api/v1 segment.
+  await API.get('/me');
+  const appCall = calls.find((c) => c.url.includes('api.example.test'));
+  assert.equal(appCall.url, 'https://api.example.test/me');
+});
 
 test('auth: requestOtp normalizes Indian mobile and starts USER_AUTH OTP challenge', async () => {
   const { calls, fetchImpl } = cognitoStub();
@@ -151,8 +176,8 @@ test('auth: send() refreshes once on 401, retries with new token, keeps refresh 
   assert.equal(refresh.body.AuthParameters.REFRESH_TOKEN, 'rt-1');
   const apiCalls = calls.filter((c) => c.url.includes('api.example.test'));
   assert.equal(apiCalls.length, 2, 'original + one retry');
-  assert.equal(apiCalls[0].headers.Authorization, 'Bearer at-1');
-  assert.equal(apiCalls[1].headers.Authorization, 'Bearer at-2');
+  assert.equal(apiCalls[0].headers.Authorization, 'Bearer it-1', 'API calls send the ID token (APIGW authorizer aud check)');
+  assert.equal(apiCalls[1].headers.Authorization, 'Bearer it-2');
   assert.equal(store.get('kassist_refresh_token'), 'rt-1', 'refresh token survives refresh response');
   assert.equal(store.get('kassist_token'), 'at-2');
 });
@@ -201,5 +226,7 @@ test('app.js onboarding wires live auth + verification endpoint, demo hint live-
   for (const needle of ['API.auth.requestOtp', 'API.auth.verifyOtp', 'API.auth.logout', "API.post('/shops/verification'", 'data-action="sign-out"'])
     assert.ok(app.includes(needle), `app.js missing live wiring: ${needle}`);
   assert.ok(app.includes('evaluateShopVerification(d)'), 'demo verification path must remain');
-  assert.ok(app.includes("API.live ? '' : '<div class=\"hint\">Demo code:"), 'demo hint must be hidden in live mode');
+  // Demo hint shows in demo mode AND dev demoAuth mode; hidden only for
+  // real-SMS live mode (Batch 3).
+  assert.ok(app.includes("API.live && !API.demoAuth ? '' : '<div class=\"hint\">Demo code:"), 'demo hint must be hidden only in real-SMS live mode');
 });

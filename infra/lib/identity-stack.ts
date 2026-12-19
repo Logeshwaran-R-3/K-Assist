@@ -19,7 +19,7 @@ import { Construct } from 'constructs';
 // unauthenticated local demo shell.
 export class KassistIdentityStack extends cdk.Stack {
   public readonly businessPool: cognito.UserPool;
-  public readonly businessEumsSmsRole: iam.Role;
+  public readonly businessEumsSmsRole?: iam.Role;
   public readonly businessMobileClient: cognito.UserPoolClient;
   public readonly retailerGroup: cognito.UserPoolGroup;
   public readonly supplierGroup: cognito.UserPoolGroup;
@@ -28,18 +28,29 @@ export class KassistIdentityStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
+    // Batch 3 development-only demo auth (--context demoAuth=true): deploys
+    // the same pool/groups/client WITHOUT the EUM SMS block, so no
+    // DLT/EUMS registration values are needed and no SMS is ever sent.
+    // Demo users are seeded by an operator script and sign in with
+    // USER_PASSWORD_AUTH behind the app's demo OTP (123456) screen.
+    // This mode must never be used outside dev: it is opt-in per deploy
+    // context and the default (absent flag) is the real EUM SMS path.
+    const demoAuthRaw = this.node.tryGetContext('demoAuth');
+    const demoAuth = demoAuthRaw === true || demoAuthRaw === 'true';
+
     this.businessPool = new cognito.UserPool(this, 'BusinessPool', {
       userPoolName: 'kassist-business',
       selfSignUpEnabled: true,
       signInAliases: { phone: true },
-      mfa: cognito.Mfa.OPTIONAL,
-      mfaSecondFactor: { sms: true, otp: false },
+      mfa: demoAuth ? cognito.Mfa.OFF : cognito.Mfa.OPTIONAL,
+      ...(!demoAuth ? { mfaSecondFactor: { sms: true, otp: false } } : {}),
       // Suppress the L2-generated legacy SNS smsRole; SmsConfiguration is set
       // via the CfnUserPool escape hatch below (EumsSms direct path).
       enableSmsRole: false,
       passwordPolicy: { minLength: 8, requireSymbols: false },
-      accountRecovery: cognito.AccountRecovery.PHONE_AND_EMAIL,
-      autoVerify: { phone: true },
+      accountRecovery: demoAuth ? cognito.AccountRecovery.EMAIL_ONLY : cognito.AccountRecovery.PHONE_AND_EMAIL,
+      // Phone auto-verify needs an SMS configuration — absent in demo mode.
+      autoVerify: demoAuth ? {} : { phone: true },
       deletionProtection: true,
       removalPolicy: cdk.RemovalPolicy.RETAIN,
       customAttributes: {
@@ -50,14 +61,24 @@ export class KassistIdentityStack extends cdk.Stack {
 
     // Mobile client: passwordless phone OTP via choice-based auth (SIGNIN_WITH_OTP
     // preference chosen client-side; SRP kept for password fallback flows).
+    // Demo-auth variant additionally allows USER_PASSWORD_AUTH (seeded demo
+    // users behind the app's demo OTP screen; dev only).
     this.businessMobileClient = this.businessPool.addClient('BusinessMobileClient', {
       userPoolClientName: 'kassist-business-mobile',
-      authFlows: { user: true, userSrp: true },
-      oAuth: { flows: { authorizationCodeGrant: false, implicitCodeGrant: false } },
+      authFlows: { user: true, userSrp: true, ...(demoAuth ? { userPassword: true } : {}) },
       accessTokenValidity: cdk.Duration.minutes(60),
       idTokenValidity: cdk.Duration.minutes(60),
       refreshTokenValidity: cdk.Duration.days(30),
     });
+    // No OAuth grants on this client (token flows only). L2 defaults would
+    // enable the authorization-code grant; Cognito rejects a client that
+    // declares OAuth scopes/flows incompletely, so clear both lists via
+    // the L1 escape hatch (verified live in Batch 3).
+    const businessClientCfn = this.businessMobileClient.node.defaultChild as cognito.CfnUserPoolClient;
+    businessClientCfn.allowedOAuthFlowsUserPoolClient = false;
+    businessClientCfn.allowedOAuthFlows = undefined;
+    businessClientCfn.allowedOAuthScopes = undefined;
+    businessClientCfn.callbackUrLs = undefined;
 
     this.retailerGroup = new cognito.UserPoolGroup(this, 'RetailerGroup', {
       userPool: this.businessPool, groupName: 'retailers', precedence: 10,
@@ -76,7 +97,9 @@ export class KassistIdentityStack extends cdk.Stack {
     // Values come from TRAI DLT + EUM SMS Sender ID registration and are
     // supplied as stack parameters at deploy time. No defaults: inventing an
     // Entity ID, Template ID or Sender ID ARN here would silently break (or
-    // misroute) Indian OTP delivery.
+    // misroute) Indian OTP delivery. Skipped entirely in demo-auth mode:
+    // no parameters are declared, so nothing fabricates a registration.
+    if (!demoAuth) {
     const eumsOriginationIdentityArn = new cdk.CfnParameter(this, 'EumsOriginationIdentityArn', {
       type: 'String',
       description: 'ARN of the registered AWS End User Messaging SMS origination identity for India (DLT-registered Sender ID, arn:<partition>:sms-voice:<region>:<account>:sender-id/<senderId>/IN) in this stack Region. From the EUM SMS Sender ID registration after TRAI DLT registration — never invent a value.',
@@ -143,10 +166,14 @@ export class KassistIdentityStack extends cdk.Stack {
         region: this.region,
       },
     };
+    }
 
     new cdk.CfnOutput(this, 'BusinessUserPoolId', { value: this.businessPool.userPoolId });
     new cdk.CfnOutput(this, 'BusinessUserPoolArn', { value: this.businessPool.userPoolArn });
-    new cdk.CfnOutput(this, 'BusinessEumsSmsRoleArn', { value: this.businessEumsSmsRole.roleArn });
+    if (this.businessEumsSmsRole) {
+      new cdk.CfnOutput(this, 'BusinessEumsSmsRoleArn', { value: this.businessEumsSmsRole.roleArn });
+    }
     new cdk.CfnOutput(this, 'BusinessMobileClientId', { value: this.businessMobileClient.userPoolClientId });
+    new cdk.CfnOutput(this, 'DemoAuthMode', { value: demoAuth ? 'true' : 'false' });
   }
 }

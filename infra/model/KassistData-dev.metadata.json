@@ -1,0 +1,740 @@
+{
+  "/KassistData-dev": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:acknowledged-rules",
+      "data": {
+        "CloudFormation-Validate::W3010": "Literal AZs in template are the result of accessing stack.availabilityZones, this is expected and safe"
+      },
+      "trace": [
+        "    ...new Vpc2 in aws-cdk-lib...",
+        "    at new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:74:23)",
+        "    at <anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "    ...node internals, ts-node..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "KassistData-dev.template.json"
+    },
+    {
+      "type": "aws:cdk:stack-tags",
+      "data": [
+        {
+          "key": "ManagedBy",
+          "value": "cdk"
+        },
+        {
+          "key": "Project",
+          "value": "k-assist"
+        },
+        {
+          "key": "Stage",
+          "value": "dev"
+        }
+      ]
+    }
+  ],
+  "/KassistData-dev/AccessLogsBucket": [
+    {
+      "type": "aws:cdk:acknowledged-rules",
+      "data": {
+        "CloudFormation-Validate::W3045": "accessControl is deprecated, but we are still using it for historical reasons."
+      },
+      "trace": [
+        "    ...new Bucket2 in aws-cdk-lib...",
+        "    at new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:51:23)",
+        "    at <anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "    ...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/DocsBucketName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DocsBucketName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:146:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AccessLogsBucketName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AccessLogsBucketName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:147:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/PresignFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PresignFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:148:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/UploadValidatorFunctionName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UploadValidatorFunctionName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:149:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/KmsKeyId": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "KmsKeyId"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:150:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraClusterArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraClusterArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:151:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraClusterEndpoint": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraClusterEndpoint"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:152:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraClusterIdentifier": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraClusterIdentifier"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:153:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/DatabaseSecretArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseSecretArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:155:5)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistData-dev/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistData-dev/KassistKey/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "KassistKey4423A68A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Key2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:31:19)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AccessLogsBucket/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AccessLogsBucket83982689"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Bucket2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:39:29)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/DocsBucket/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DocsBucketECEA003F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Bucket2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:51:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/DocsBucket/AllowBucketNotificationsToKassistDatadevUploadValidatorFunction708CEB1F": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DocsBucketAllowBucketNotificationsToKassistDatadevUploadValidatorFunction708CEB1F2AAF2BD1"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addEventNotification in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:139:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraVpc/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraVpc7929A8B8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:74:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraVpc/IGW": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraVpcIGW219B2B09"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:74:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraVpc/VPCGW": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraVpcVPCGW5794319F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:74:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraCluster/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraCluster23D869C0"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:82:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/PresignFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PresignFunction7C4B21EC"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:113:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/UploadValidatorFunction/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UploadValidatorFunctionE41D505A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:131:36)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/BucketNotificationsHandler050a0587b7544547bf325f094a3db834/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BucketNotificationsHandler050a0587b7544547bf325f094a3db8347ECC3691"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addEventNotification in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:139:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/KassistData-dev/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistData-dev/Exports/Output{\"Ref\":\"AuroraCluster23D869C0\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExportsOutputRefAuroraCluster23D869C0CA1C7DB5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistData-dev/Exports/Output{\"Ref\":\"AuroraClusterSecretAttachmentDB8032DA\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExportsOutputRefAuroraClusterSecretAttachmentDB8032DAFDEEBE73"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistData-dev/Exports/Output{\"Fn::GetAtt\":[\"KassistKey4423A68A\",\"Arn\"]}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExportsOutputFnGetAttKassistKey4423A68AArnFA6BD1F2"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistData-dev/Exports/Output{\"Fn::GetAtt\":[\"DocsBucketECEA003F\",\"Arn\"]}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExportsOutputFnGetAttDocsBucketECEA003FArn8A043E5D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistData-dev/Exports/Output{\"Ref\":\"DocsBucketECEA003F\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ExportsOutputRefDocsBucketECEA003FBE2AA417"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/KassistData-dev/KassistKey/Alias/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "KassistKeyAlias2D3D37D3"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Key2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:31:19)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AccessLogsBucket/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AccessLogsBucketPolicy7F77476F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Bucket2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:39:29)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)"
+      ]
+    }
+  ],
+  "/KassistData-dev/DocsBucket/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DocsBucketPolicy7BCF1FB7"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Bucket2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:51:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)"
+      ]
+    }
+  ],
+  "/KassistData-dev/DocsBucket/Notifications/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DocsBucketNotificationsDC13BBE9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addEventNotification in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:139:23)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraVpc/PrivateSubnet1/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraVpcPrivateSubnet1Subnet7697A21E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\aws-ec2\\lib\\vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraVpc/PrivateSubnet1/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraVpcPrivateSubnet1RouteTable3CA3EB57"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\aws-ec2\\lib\\vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraVpc/PrivateSubnet1/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraVpcPrivateSubnet1RouteTableAssociation9295F555"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\aws-ec2\\lib\\vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraVpc/PrivateSubnet2/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraVpcPrivateSubnet2SubnetC1CDD381"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\aws-ec2\\lib\\vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraVpc/PrivateSubnet2/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraVpcPrivateSubnet2RouteTable0949AE72"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\aws-ec2\\lib\\vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraVpc/PrivateSubnet2/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraVpcPrivateSubnet2RouteTableAssociation6B2C77B4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...D:\\Projects\\K-Assist\\infra\\node_modules\\aws-cdk-lib\\aws-ec2\\lib\\vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraCluster/Subnets/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraClusterSubnetsF3E9E6AD"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:82:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraCluster/SecurityGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraClusterSecurityGroupD85BF9CB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:82:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraCluster/Secret/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "KassistDatadevAuroraClusterSecret27DB56153fdaad7efa858a3daf9490cf0a702aeb"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:82:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)"
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraCluster/Writer/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraClusterWriterAA1AB06C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:82:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/PresignFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PresignFunctionServiceRole6C7E924A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:113:28)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/UploadValidatorFunction/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UploadValidatorFunctionServiceRoleFE347A25"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Function2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:131:36)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/BucketNotificationsHandler050a0587b7544547bf325f094a3db834/Role/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BucketNotificationsHandler050a0587b7544547bf325f094a3db834RoleB6FB88EC"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addEventNotification in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:139:23)"
+      ]
+    }
+  ],
+  "/KassistData-dev/DocsBucket/Notifications/HandlerPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DocsBucketNotificationsHandlerPolicy03F73323"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addEventNotification in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:139:23)"
+      ]
+    }
+  ],
+  "/KassistData-dev/AuroraCluster/Secret/Attachment/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuroraClusterSecretAttachmentDB8032DA"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseCluster2 in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:82:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ],
+  "/KassistData-dev/PresignFunction/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PresignFunctionServiceRoleDefaultPolicy6338BD22"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.addToRolePolicy in aws-cdk-lib...",
+        "new KassistDataStack (D:\\Projects\\K-Assist\\infra\\lib\\data-stack.ts:124:26)",
+        "<anonymous> (D:\\Projects\\K-Assist\\infra\\bin\\app.ts:22:14)",
+        "...node internals, ts-node..."
+      ]
+    }
+  ]
+}

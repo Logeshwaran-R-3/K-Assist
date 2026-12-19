@@ -119,3 +119,25 @@ test('HTTP: catalogue CRUD + resolve + proposal, and provisional publish block o
   assert.equal(blocked.status, 400);
   assert.match(blocked.body.error.message, /provisional/);
 });
+
+test('HTTP: GET /shops/{shopId}/variants returns shop-bound variants with qty; cross-shop forbidden (Batch 3 live-read)', async () => {
+  const { handle } = createApp();
+  const post = (path, principal, key, body) => handle({ method: 'POST', path, principal, headers: { 'idempotency-key': key }, body });
+  const prod = await post('/catalogue/products', RET, 'sv-1', { name: 'Basmati Rice', brand: 'IndiaGate', category: 'Grocery' });
+  const variant = await post('/catalogue/variants', RET, 'sv-2', { productId: prod.body.id, packSize: 5, packUnit: 'kg' });
+  await post('/shop-variants', RET, 'sv-3', { shopId: 'shop-1', variantId: variant.body.id, pricePaise: 55000, threshold: 4 });
+  const mv = await post('/inventory/movements', RET, 'sv-4', { shopId: 'shop-1', variantId: variant.body.id, delta: 40, type: 'Opening' });
+  assert.equal(mv.status, 201);
+  const res = await handle({ method: 'GET', path: '/shops/shop-1/variants', principal: RET, headers: {} });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.variants.length, 1);
+  const row = res.body.variants[0];
+  assert.equal(row.variantId, variant.body.id);
+  assert.match(row.name, /Basmati Rice 5 kg/);
+  assert.equal(row.pricePaise, 55000);
+  assert.equal(row.threshold, 4);
+  assert.equal(row.qty, 40);
+  assert.equal(row.provisional, false);
+  const other = await handle({ method: 'GET', path: '/shops/shop-1/variants', principal: { ...RET, shopIds: ['shop-2'] }, headers: {} });
+  assert.equal(other.status, 403);
+});

@@ -1,0 +1,51 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "29ca2ef3e21f345982ce9e810c35df55790da3ea7ad144293deb22a7bb8d2944": {
+      "displayName": "ChassisLayer/Code",
+      "source": {
+        "path": "asset.29ca2ef3e21f345982ce9e810c35df55790da3ea7ad144293deb22a7bb8d2944",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-709badf1": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "29ca2ef3e21f345982ce9e810c35df55790da3ea7ad144293deb22a7bb8d2944.zip",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    },
+    "3e552d79303841ccbcca8544850124a05b0ea10057dc61095b663101e78afec5": {
+      "displayName": "ApiHandler/Code",
+      "source": {
+        "path": "asset.3e552d79303841ccbcca8544850124a05b0ea10057dc61095b663101e78afec5",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-7d52ea9b": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "3e552d79303841ccbcca8544850124a05b0ea10057dc61095b663101e78afec5.zip",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    },
+    "1e4dd1c0bc5e1160d7795e71756252b08c9a38d3eef459d0a946815e595c7222": {
+      "displayName": "KassistCompute-dev Template",
+      "source": {
+        "path": "KassistCompute-dev.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-40d6ffbd": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "1e4dd1c0bc5e1160d7795e71756252b08c9a38d3eef459d0a946815e595c7222.json",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

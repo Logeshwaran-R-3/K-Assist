@@ -1,0 +1,36 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "86197f1a802e72047757eb80b97fb2ef49703ecb83aec10c95308f017bf5ea74": {
+      "displayName": "OutboxPublisher/Code",
+      "source": {
+        "path": "asset.86197f1a802e72047757eb80b97fb2ef49703ecb83aec10c95308f017bf5ea74",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-2df6152c": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "86197f1a802e72047757eb80b97fb2ef49703ecb83aec10c95308f017bf5ea74.zip",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    },
+    "a163ffd05cda49ce2b08552c0e316049a362d9be3183cc64922c97f56ef2ab33": {
+      "displayName": "KassistEvents-dev Template",
+      "source": {
+        "path": "KassistEvents-dev.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "180294193666-ap-south-1-5af09518": {
+          "bucketName": "cdk-hnb659fds-assets-180294193666-ap-south-1",
+          "objectKey": "a163ffd05cda49ce2b08552c0e316049a362d9be3183cc64922c97f56ef2ab33.json",
+          "region": "ap-south-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::180294193666:role/cdk-hnb659fds-file-publishing-role-180294193666-ap-south-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}
