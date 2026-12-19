@@ -44,6 +44,29 @@ test('Android: native bridge is progressive enhancement, web preview unaffected'
   assert.ok(!sync.includes('password'), 'no secrets in sync script');
 });
 
+test('Batch 4: release hardening — backup off, env signing, brand assets, keystore ignored', () => {
+  const manifest = read('apps/mobile/android/app/src/main/AndroidManifest.xml');
+  assert.ok(manifest.includes('android:allowBackup="false"'), 'WebView tokens must not ride cloud backup');
+  assert.ok(!manifest.includes('android:debuggable'), 'release debuggable must stay buildType-controlled');
+  const gradle = read('apps/mobile/android/app/build.gradle');
+  assert.ok(gradle.includes("System.getenv('KASSIST_KEYSTORE_PATH')"), 'release signing must stay env-driven');
+  assert.ok(gradle.includes('versionName "1.0.0"'), 'release versionName pinned');
+  assert.ok(!/storePassword\s+"[^"]+"/.test(gradle) && !/keyPassword\s+"[^"]+"/.test(gradle), 'no literal signing passwords in gradle');
+  for (const gi of ['.gitignore', 'apps/mobile/.gitignore']) {
+    const text = read(gi);
+    assert.ok(text.includes('*.jks'), `${gi} must ignore keystores`);
+    assert.ok(text.includes('keystore.properties'), `${gi} must ignore keystore.properties`);
+  }
+  for (const asset of [
+    'apps/mobile/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
+    'apps/mobile/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png',
+    'apps/mobile/android/app/src/main/res/drawable-port-xxxhdpi/splash.png',
+    'apps/mobile/scripts/generate-brand-assets.ps1',
+    'apps/mobile/scripts/release-check.mjs',
+    'apps/mobile/android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml',
+  ]) assert.ok(existsSync(new URL(asset, root)), `missing ${asset}`);
+});
+
 test('Android: machine-local files are gitignored', () => {
   const gi = read('apps/mobile/.gitignore');
   for (const needle of ['node_modules/', 'public/vendor/', 'android/local.properties'])

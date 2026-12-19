@@ -9,3 +9,8 @@ public/vendor/
 .android-sdk/
 # Local SDK endpoint written by scripts/build-android.mjs (machine-specific).
 android/local.properties
+# Release signing material — env-driven only, never commit (Batch 4).
+*.jks
+*.keystore
+keystore.properties
+android/app/build/outputs/

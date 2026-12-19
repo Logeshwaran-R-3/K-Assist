@@ -10,3 +10,7 @@ coverage/
 *.db
 *.sqlite
 __pycache__/
+# Android release signing material — never commit (Batch 4)
+*.jks
+*.keystore
+keystore.properties

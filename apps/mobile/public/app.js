@@ -309,6 +309,7 @@
         const unitPaise = line.unitPaise ?? (bid ? bid.unitPaise : 0);
         S.orders.unshift({
           id: order.id, supplier: bid ? bid.supplier : 'Supplier', retailer: S.shop.name || 'Retailer',
+          retailerShopId: order.retailerShopId, supplierShopId: order.supplierShopId,
           status: 'Pending Supplier Acceptance', variantId: line.variantId || (req && req.variantId),
           committed, unitPaise, dispatchedCum: 0, receivedCum: 0, cancelledCum: 0, extraFlag: false,
           basisPaise: committed * unitPaise, adjustments: [],
@@ -399,7 +400,19 @@
       case 'discrepancy.respond': return p.resolve
         ? post('/discrepancies/resolve', { discrepancyId: p.discId })
         : post('/discrepancies/respond', { discrepancyId: p.discId, response: p.text });
-      case 'payment.record': return post('/payments', { orderId: p.orderId, amountPaise: p.amountPaise, method: p.mode, note: p.ref || undefined });
+      case 'payment.record': {
+        // Batch 5 P0 fix: backend requires fromShopId/toShopId = the two
+        // order parties (payments.mjs recordPayment); omitting them 400'd
+        // every UI recording. Parties are stored on the local order at
+        // bid.select time (or fall back to the caller's own shop).
+        const o = S.orders.find((x) => x.id === p.orderId);
+        return post('/payments', {
+          orderId: p.orderId,
+          fromShopId: (o && o.retailerShopId) || shopIdRef || undefined,
+          toShopId: (o && o.supplierShopId) || undefined,
+          amountPaise: p.amountPaise, method: p.mode, note: p.ref || undefined,
+        });
+      }
       case 'payment.act': return p.action === 'ack'
         ? post('/payments/acknowledge', { paymentId: p.paymentId })
         : post('/payments/dispute', { paymentId: p.paymentId, reason: p.reason || undefined });

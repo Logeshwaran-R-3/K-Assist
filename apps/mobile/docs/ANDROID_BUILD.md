@@ -143,3 +143,24 @@ Studio's Run button. Emulator: create a Pixel/API 35+ AVD in Device Manager
   re-run `npm run android:sync` without them for demo mode.
 - Tests: `npm test` at repo root (web/UI contract incl. Capacitor checks in
   `apps/mobile/test/android.test.mjs`) — unaffected by `node_modules` here.
+
+## Batch 4 release-prep notes (2026-12-19)
+
+- Brand assets (launcher PNGs + splash PNGs, all densities) regenerate via
+  `powershell scripts/generate-brand-assets.ps1` — brand blue `#1F74BA`,
+  bag `#F8D706`; adaptive vector icon unchanged.
+- Run `node scripts/release-check.mjs` before any release build: it
+  hard-fails on `demoAuth=true`/`demoPassword` in `public/config.js` or the
+  built assets, `allowBackup=true`, forced debuggable, or missing brand
+  assets; it warns on unset signing env (unsigned build) and missing
+  `google-services.json` (push inert). It never prints secret values.
+- `android:allowBackup="false"` — WebView tokens/local drafts must not ride
+  cloud backup. App data therefore does **not** migrate via Android backup;
+  in-place upgrades with the same signing key keep data (see report).
+- Keystores are gitignored at repo root and in `apps/mobile/.gitignore`
+  (`*.jks`, `*.keystore`, `keystore.properties`). Keep the upload keystore
+  outside the repo; env vars only (see Release build above).
+- Upgrade rule: an installed debug-signed build cannot be upgraded in place
+  by a release-signed build (signature mismatch) — uninstall first
+  (data resets), or keep signing lineage consistent per install channel.
+- Full findings: `infra/docs/batch-4-report.md`.
