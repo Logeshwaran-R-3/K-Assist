@@ -8,6 +8,8 @@
   "workspaces": ["apps/*", "services/*"],
   "scripts": {
     "test": "node --test services/api/test apps/mobile/test apps/admin/test && node scripts/check-migrations.mjs",
-    "check:migrations": "node scripts/check-migrations.mjs"
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "serve:mobile": "node apps/mobile/src/serve.mjs",
+    "serve:admin": "node apps/admin/src/serve.mjs"
   }
 }

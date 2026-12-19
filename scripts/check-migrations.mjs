@@ -25,4 +25,12 @@ for (const needle of ['uq_one_selected_bid_per_round','uq_variant_natural','idx_
   if (!up.includes(needle)) { console.error(`MISSING up fragment: ${needle}`); fail++; }
 }
 if (fail) { console.error(`check-migrations: ${fail} failure(s)`); process.exit(1); }
+// 0002: GSTIN test registry for automatic verification (T-AWS-03 revision).
+const up2 = readFileSync(new URL('../db/migrations/0002_gstin_registry.up.sql', import.meta.url), 'utf8');
+const down2 = readFileSync(new URL('../db/migrations/0002_gstin_registry.down.sql', import.meta.url), 'utf8');
+for (const needle of ['CREATE TABLE gstin_registry', '33ABCDE1234F1Z5', '33AAKCS9999F1Z5', '33PQRSK4567M1Z8', 'verification_method', 'flag_reasons']) {
+  if (!up2.includes(needle)) { console.error(`MISSING 0002 up fragment: ${needle}`); fail++; }
+}
+if (!down2.includes('DROP TABLE IF EXISTS gstin_registry')) { console.error('MISSING 0002 down drop: gstin_registry'); fail++; }
+if (fail) { console.error(`check-migrations: ${fail} failure(s)`); process.exit(1); }
 console.log(`check-migrations: OK — ${requiredTables.length} tables up/down, indexes, seeds, grants present.`);

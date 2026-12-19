@@ -1,19 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { authorizeAdmin, createQueueBoard, QUEUES } from '../src/queues.mjs';
+import { createQueueBoard, QUEUES } from '../src/queues.mjs';
 
-const admin = { userId: 'a1', role: 'Admin' };
-const retailer = { userId: 'u1', role: 'Retailer' };
-
-test('non-admin tokens rejected (401 unauthenticated, 403 wrong role)', () => {
-  assert.equal(authorizeAdmin(null).status, 401);
-  assert.equal(authorizeAdmin(retailer).status, 403);
-  assert.equal(authorizeAdmin(admin).ok, true);
+test('no login gate: queue actions work unauthenticated and record the demo operator', () => {
+  const board = createQueueBoard([{ id: 'v1', queue: 'verifications', title: 'Shop', status: 'Requires Review' }]);
+  const res = board.act(null, 'v1', { type: 'verify', nextStatus: 'Verified', reason: 'auto GSTIN ok' });
+  assert.equal(res.ok, true);
+  assert.equal(res.item.status, 'Verified');
+  assert.equal(res.item.history[0].by, 'demo-operator');
+  assert.equal(res.item.history[0].reason, 'auto GSTIN ok');
+  const named = board.act({ userId: 'ops-1' }, 'v1', { type: 'note', reason: 'checked' });
+  assert.equal(named.item.history[1].by, 'ops-1');
 });
 
 test('queue list/detail pattern across all queues', () => {
   const board = createQueueBoard([
-    { id: 'v1', queue: 'verifications', title: 'Shop pending', status: 'Pending', createdAt: '2026-01-01' },
+    { id: 'v1', queue: 'verifications', title: 'Flagged shop', status: 'Requires Review', createdAt: '2026-01-01' },
     { id: 'r1', queue: 'review-reports', title: 'Reported review', status: 'Flagged', createdAt: '2026-01-02' },
   ]);
   for (const q of QUEUES) assert.ok(Array.isArray(board.list(q)), q);
@@ -23,13 +25,8 @@ test('queue list/detail pattern across all queues', () => {
   assert.throws(() => board.list('bogus'), /Unknown queue/);
 });
 
-test('act() requires Admin, audits actor+reason, moves status', () => {
-  const board = createQueueBoard([{ id: 'v1', queue: 'verifications', title: 'Shop', status: 'Pending' }]);
-  assert.equal(board.act(retailer, 'v1', { type: 'verify' }).ok, false);
-  const res = board.act(admin, 'v1', { type: 'verify', nextStatus: 'Verified', reason: 'GSTIN ok' });
-  assert.equal(res.ok, true);
-  assert.equal(res.item.status, 'Verified');
-  assert.equal(res.item.history[0].by, 'a1');
-  assert.equal(res.item.history[0].reason, 'GSTIN ok');
-  assert.equal(board.act(admin, 'missing', { type: 'verify' }).status, 404);
+test('act() validates item and action shape', () => {
+  const board = createQueueBoard([{ id: 'v1', queue: 'verifications', title: 'Shop', status: 'Requires Review' }]);
+  assert.equal(board.act(null, 'missing', { type: 'verify' }).status, 404);
+  assert.equal(board.act(null, 'v1', {}).status, 400);
 });

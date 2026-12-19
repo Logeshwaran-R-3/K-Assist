@@ -1,0 +1,202 @@
+// Demo seed + string packs. Seed mirrors SDD §8 shapes (paise integers,
+// movement types, order cum quantities) so the live adapter can return the
+// same JSON. Tamil pack keys must match English exactly (T-013 test rule).
+window.KASSIST_STRINGS = {
+  en: {
+    app_sub: 'Festive retail ops · Madurai',
+    nav_home: 'Home', nav_inventory: 'Stock', nav_sell: 'Sell', nav_procure: 'Buy', nav_orders: 'Orders', nav_more: 'More',
+    nav_requests: 'Requests', nav_search: 'Search', nav_supplier: 'Supplier',
+    role_retailer: 'Retailer', role_supplier: 'Supplier', role_staff: 'Staff',
+    demo_data: 'Demo data · local', live_aws: 'Live · AWS API',
+    offline: 'Offline — your work is saved on this phone.',
+    home_title: 'Today',
+    low_title: 'Low stock',
+    recent_title: 'Recent',
+    actions_title: 'To do',
+    notif_title: 'Notifications',
+    reconciles_note: 'Every stock change is recorded.',
+    replenish: 'Buy now', emergency: 'Buy urgently',
+    view_all: 'View all', mark_read: 'Mark read',
+    search_stock: 'Search items…',
+    add_stock: 'Add stock', manual_init: 'Opening stock', manual_purchase: 'Purchase',
+    price: 'Selling price', threshold: 'Low-stock alert at', shelf: 'Shelf location',
+    save: 'Save', reverse: 'Reverse', reason: 'Reason',
+    voice_title: 'Sell by voice', voice_hint: 'Say what you sold. Check, then confirm.',
+    voice_typed: 'Or type the sale',
+    confirm_sale: 'Confirm', confirm_later: 'Later',
+    ocr_title: 'Bill photo', ocr_hint: 'Take a photo. Check the lines, then confirm.',
+    procure_title: 'Buy stock', requests_title: 'My requests',
+    new_request: 'New request', publish: 'Ask for bids',
+    orders_title: 'Orders', payments: 'Payments', statement: 'Account',
+    outstanding: 'To pay', recorded_unack: 'Waiting for approval',
+    record_payment: 'Record payment', acknowledge: 'OK, received', dispute: 'Not correct',
+    receipt_full: 'Received full', receipt_partial: 'Received part',
+    dispatch: 'Dispatch', report_issue: 'Report Issue',
+    settings: 'Settings', language: 'Language', privacy: 'Location & mic',
+    staff_title: 'Find an item',
+    where_q: 'Where is shampoo?',
+    margin_note: 'Estimated margin (not guaranteed profit)',
+    no_sp: 'No selling price',
+    no_ratings: 'No ratings yet',
+    shortfall: 'Short', requested: 'Asked', available: 'Available',
+    accept_available: 'Accept available', follow_up: 'Ask for rest later', rebid: 'Ask again', cancel: 'Cancel',
+    no_bids: 'No bids',
+    select_bid: 'Choose supplier',
+    connection: 'Connection',
+    reset_demo: 'Reset demo',
+    verified: 'Verified', pending: 'Not verified yet',
+    sending: 'Working…', saved: 'Saved', synced: 'Synced',
+  },
+  ta: {
+    app_sub: 'விழா சில்லறை செயல்பாடுகள் · மதுரை',
+    nav_home: 'முகப்பு', nav_inventory: 'இருப்பு', nav_sell: 'விற்பனை', nav_procure: 'வாங்குதல்', nav_orders: 'ஆர்டர்கள்', nav_more: 'மேலும்',
+    nav_requests: 'கோரிக்கைகள்', nav_search: 'தேடல்', nav_supplier: 'சப்ளையர்',
+    role_retailer: 'சில்லறை விற்பனையாளர்', role_supplier: 'சப்ளையர்', role_staff: 'பணியாளர்',
+    demo_data: 'செயல்விளக்கத் தரவு · உள்ளூர்', live_aws: 'நேரடி · AWS API',
+    offline: 'இணையம் இல்லை — உங்கள் வேலை இந்தப் போனில் சேமிக்கப்படும்.',
+    home_title: 'இன்று',
+    low_title: 'குறைந்த இருப்பு',
+    recent_title: 'சமீபத்தியவை',
+    actions_title: 'செய்ய வேண்டியவை',
+    notif_title: 'அறிவிப்புகள்',
+    reconciles_note: 'ஒவ்வொரு மாற்றமும் பதிவாகும்.',
+    replenish: 'இப்போது வாங்கவும்', emergency: 'அவசரமாக வாங்கவும்',
+    view_all: 'அனைத்தையும் காண்க', mark_read: 'படித்ததாகக் குறி',
+    search_stock: 'பொருள் தேடவும்…',
+    add_stock: 'இருப்பு சேர்', manual_init: 'தொடக்க இருப்பு', manual_purchase: 'கொள்முதல்',
+    price: 'விற்பனை விலை', threshold: 'குறைந்த இருப்பு எச்சரிக்கை', shelf: 'அலமாரி இடம்',
+    save: 'சேமி', reverse: 'திருப்பு', reason: 'காரணம்',
+    voice_title: 'குரலில் விற்பனை', voice_hint: 'விற்றதைச் சொல்லவும். சரிபார்த்து உறுதி செய்யவும்.',
+    voice_typed: 'அல்லது தட்டச்சு செய்யவும்',
+    confirm_sale: 'உறுதி செய்', confirm_later: 'பின்னர்',
+    ocr_title: 'பில் புகைப்படம்', ocr_hint: 'புகைப்படம் எடுக்கவும். வரிகளைச் சரிபார்த்து உறுதி செய்யவும்.',
+    procure_title: 'இருப்பு வாங்கவும்', requests_title: 'என் கோரிக்கைகள்',
+    new_request: 'புதிய கோரிக்கை', publish: 'ஏலம் கேட்கவும்',
+    orders_title: 'ஆர்டர்கள்', payments: 'கட்டணங்கள்', statement: 'கணக்கு',
+    outstanding: 'செலுத்த வேண்டியது', recorded_unack: 'அனுமதிக்காகக் காத்திருக்கிறது',
+    record_payment: 'கட்டணத்தைப் பதிவு செய்', acknowledge: 'சரி, கிடைத்தது', dispute: 'சரியில்லை',
+    receipt_full: 'முழுவதும் கிடைத்தது', receipt_partial: 'பகுதியாகக் கிடைத்தது',
+    dispatch: 'அனுப்பவும்', report_issue: 'பிரச்சினையைச் சொல்லவும்',
+    settings: 'அமைப்புகள்', language: 'மொழி', privacy: 'இடம் & மைக்',
+    staff_title: 'பொருளைத் தேடவும்',
+    where_q: 'ஷாம்பு எங்கே?',
+    margin_note: 'மதிப்பிடப்பட்ட லாபம் (உறுதியான லாபம் அல்ல)',
+    no_sp: 'விலை இல்லை',
+    no_ratings: 'இன்னும் மதிப்பீடுகள் இல்லை',
+    shortfall: 'குறைவு', requested: 'கேட்டது', available: 'கிடைக்கிறது',
+    accept_available: 'கிடைப்பதை ஏற்கவும்', follow_up: 'மீதத்தைப் பின்னர் கேட்கவும்', rebid: 'மீண்டும் கேட்கவும்', cancel: 'ரத்து செய்',
+    no_bids: 'ஏலம் இல்லை',
+    select_bid: 'இந்த சப்ளையரைத் தேர்வு செய்யவும்',
+    connection: 'இணைப்பு',
+    reset_demo: 'செயல்விளக்கத்தை மீட்டமை',
+    verified: 'சரிபார்க்கப்பட்டது', pending: 'இன்னும் சரிபார்க்கப்படவில்லை',
+    sending: 'செயல்படுகிறது…', saved: 'சேமிக்கப்பட்டது', synced: 'ஒத்திசைக்கப்பட்டது',
+  },
+};
+
+// TEST GSTIN registry (mirrors gstin_registry seed in
+// db/migrations/0002_gstin_registry.up.sql and TEST_GSTIN_REGISTRY in
+// services/api/src/verification.mjs). Demo-mode automatic verification
+// looks the entered GSTIN up here; live mode calls POST /shops/verification.
+window.KASSIST_TEST_GSTINS = [
+  { gstin: '33ABCDE1234F1Z5', legalName: 'Meenakshi Stores', tradeName: 'Meenakshi Stores', status: 'Active' },
+  { gstin: '33AAKCS9999F1Z5', legalName: 'Sri Lakshmi Traders', tradeName: 'Sri Lakshmi Traders', status: 'Active' },
+  { gstin: '33PQRSK4567M1Z8', legalName: 'Anbu Provision Store', tradeName: 'Anbu Provision Store', status: 'Active' },
+];
+
+function hoursAgo(h) { return new Date(Date.now() - h * 3600e3).toISOString(); }
+function fromNow(h) { return new Date(Date.now() + h * 3600e3).toISOString(); }
+
+// Fresh demo state (SDD §8 shapes). Money in paise, quantities in base units.
+window.KASSIST_SEED = function () {
+  const movements = [
+    { id: 'm11', variantId: 'v-atta1k', delta: -2, type: 'Sale', source: 'VoiceSale', actor: 'R. Kumar', at: hoursAgo(1), balance: 4, reason: null },
+    { id: 'm10', variantId: 'v-oil', delta: -3, type: 'Sale', source: 'Manual', actor: 'Staff · Priya', at: hoursAgo(2), balance: 3 },
+    { id: 'm9', variantId: 'v-atta500', delta: -6, type: 'Sale', source: 'VoiceSale', actor: 'R. Kumar', at: hoursAgo(3), balance: 42 },
+    { id: 'm8', variantId: 'v-atta1k', delta: -4, type: 'Sale', source: 'Manual', actor: 'R. Kumar', at: hoursAgo(5), balance: 6 },
+    { id: 'm7', variantId: 'v-soap', delta: 60, type: 'VerifiedReceipt', source: 'DeliveryReceipt', actor: 'System · receipt', at: hoursAgo(26), balance: 30 },
+    { id: 'm6', variantId: 'v-rice', delta: 20, type: 'Purchase', source: 'ManualPurchase', actor: 'R. Kumar', at: hoursAgo(30), balance: 60 },
+    { id: 'm5', variantId: 'v-atta1k', delta: 10, type: 'Opening', source: 'ManualInit', actor: 'R. Kumar', at: hoursAgo(50), balance: 10 },
+  ];
+  return {
+    lang: 'en', role: 'Retailer', onboardingDone: false,
+    shop: { name: 'Meenakshi Stores', category: 'Grocery', address: '14, East Masi Street, Madurai 625001', verification: 'Verified', verificationMethod: 'GSTIN_DB', verificationReasons: [], gstin: '33ABCDE1234F1Z5', photoAttached: true, phone: '+91 98430 12345', owner: 'R. Kumar' },
+    staffPerms: { stock_view: true, stock_edit: true, location_edit: true, payment_record: false },
+    consents: { location: true, mic: true },
+    supplier: { name: 'Sri Lakshmi Traders', areaText: 'Madurai within 12 km', radiusKm: 12, updatedAt: hoursAgo(24), availability: ['v-atta1k', 'v-oil', 'v-toor'] },
+    deliveryPersons: [
+      { name: 'Ramesh K.', mobile: '+91 98430 77665', vehicleNo: 'TN 59 AB 4821' },
+      { name: 'Murugan S.', mobile: '+91 97510 33448', vehicleNo: 'TN 58 C 9130' },
+    ],
+    supplierDirectory: [
+      { name: 'Sri Lakshmi Traders', phone: '+91 98430 12345', category: 'Grocery', location: 'Madurai', distanceKm: 4.2, reviews: [
+        { by: 'Meenakshi Stores', stars: 5, text: 'Atta quality good, delivered on time.' },
+        { by: 'Anbu Provision Store', stars: 4, text: 'Rates fair. One late delivery last month.' },
+      ] },
+      { name: 'Madurai Wholesale Co.', phone: '+91 94421 66780', category: 'Grocery', location: 'Madurai', distanceKm: 7.5, reviews: [
+        { by: 'Kumar Store', stars: 4, text: 'Bulk rates good, loading takes time.' },
+      ] },
+      { name: 'Kumar Agencies', phone: '+91 97890 11223', category: 'Grocery', location: 'Madurai', distanceKm: 2.8, reviews: [] },
+    ],
+    variants: [
+      { id: 'v-atta500', name: 'Aashirvaad Atta 500 g', brand: 'Aashirvaad', pack: '500 g', pricePaise: 2750, threshold: 10, qty: 42, shelf: 'Rack 2 · Shelf 1', aliases: ['atta 500', 'aashirvaad atta'], sold7: 18, sold30: 64 },
+      { id: 'v-atta1k', name: 'Aashirvaad Atta 1 kg', brand: 'Aashirvaad', pack: '1 kg', pricePaise: 5400, threshold: 10, qty: 4, shelf: 'Rack 2 · Shelf 2', aliases: ['atta', 'aashirvaad atta 1kg'], sold7: 22, sold30: 81 },
+      { id: 'v-toor', name: 'Toor Dal 1 kg', brand: 'Unbranded', pack: '1 kg', pricePaise: 14500, threshold: 5, qty: 0, shelf: 'Rack 5 · Shelf 1', aliases: ['Thuvaram Paruppu', 'Thuvaram', 'Thu. Parupu', 'Toor Dal', 'துவரம் பருப்பு'], sold7: 6, sold30: 20 },
+      { id: 'v-oil', name: 'Sunflower Oil 1 L', brand: 'Sunlite', pack: '1 L', pricePaise: 13200, threshold: 6, qty: 3, shelf: 'Rack 1 · Shelf 3', aliases: ['sunflower oil', 'oil 1 litre'], sold7: 14, sold30: 49 },
+      { id: 'v-soap', name: 'Lux Soap 100 g ×3', brand: 'Lux', pack: '3 × 100 g', pricePaise: 1950, threshold: 12, qty: 30, shelf: 'Rack 4 · Shelf 2', aliases: ['soap', 'three soaps', 'lux'], sold7: 9, sold30: 33 },
+      { id: 'v-shampoo', name: 'Clinic Plus Shampoo 340 ml', brand: 'Clinic Plus', pack: '340 ml', pricePaise: 16500, threshold: 3, qty: 9, shelf: 'Rack 4 · Shelf 4', aliases: ['shampoo', 'shampoo engay'], sold7: 5, sold30: 17 },
+      { id: 'v-rice', name: 'Ponni Rice 5 kg', brand: 'Unbranded', pack: '5 kg', pricePaise: 34000, threshold: 15, qty: 60, shelf: 'Godown · Bay 1', aliases: ['ponni rice', 'rice 5kg'], sold7: 11, sold30: 42 },
+      { id: 'v-provisional', name: 'Millet Mix (your listing)', brand: '—', pack: '500 g', pricePaise: null, threshold: 0, qty: 8, shelf: 'Rack 3 · Shelf 1', aliases: [], provisional: true, sold7: 0, sold30: 0 },
+    ],
+    movements,
+    requests: [
+      { id: 'REQ-231', title: 'Aashirvaad Atta 1 kg ×100', variantId: 'v-atta1k', qty: 100, urgency: 'Normal', status: 'Closed', round: 1, bidDeadline: hoursAgo(1), acceptDeadline: fromNow(20), area: 'Madurai · 8 km', mine: true, bids: [
+        { id: 'b1', supplier: 'Sri Lakshmi Traders', rating: 4.6, ratingCount: 128, fulfilled: '96% received in full', avail: 94, unitPaise: 4680, delivery: 'Tomorrow, before 11 am', version: 2, distanceKm: 4.2 },
+        { id: 'b2', supplier: 'Madurai Wholesale Co.', rating: 4.4, ratingCount: 86, fulfilled: '88% received in full', avail: 100, unitPaise: 4850, delivery: 'Day after tomorrow', version: 1, distanceKm: 7.5 },
+        { id: 'b3', supplier: 'Kumar Agencies', rating: null, ratingCount: 0, fulfilled: 'New supplier', avail: 100, unitPaise: 4750, delivery: 'Tomorrow evening', version: 1, distanceKm: 2.8 },
+      ] },
+      { id: 'REQ-232', title: 'Toor Dal 1 kg ×25', variantId: 'v-toor', qty: 25, urgency: 'Emergency', status: 'NoBids', round: 1, bidDeadline: hoursAgo(3), acceptDeadline: fromNow(8), area: 'Madurai · 8 km', mine: true, bids: [] },
+      { id: 'REQ-233', title: 'Sunflower Oil 1 L ×50', variantId: 'v-oil', qty: 50, urgency: 'Normal', status: 'Open', round: 1, bidDeadline: fromNow(5), acceptDeadline: fromNow(30), area: 'Madurai · 12 km', mine: true, bids: [
+        { id: 'b4', supplier: 'Sri Lakshmi Traders', rating: 4.6, ratingCount: 128, fulfilled: '96% received in full', avail: 50, unitPaise: 12400, delivery: 'Tomorrow morning', version: 1, distanceKm: 4.2 },
+      ] },
+    ],
+    orders: [
+      { id: 'ORD-1042', supplier: 'Sri Lakshmi Traders', retailer: 'Meenakshi Stores', status: 'Partially Received', variantId: 'v-atta1k', committed: 100, unitPaise: 4800, dispatchedCum: 90, receivedCum: 90, cancelledCum: 0, extraFlag: false,
+        basisPaise: 480000, adjustments: [], createdAt: hoursAgo(72), acceptBy: hoursAgo(60), deliveryRef: 'DISP-88 · 60 dispatched', deliveryAddress: '14, East Masi Street, Madurai 625001', deliveryPerson: 'Ramesh K.', vehicleNo: 'TN 59 AB 4821', contact: '+91 98430 77665',
+        payments: [
+          { id: 'pay1', amountPaise: 200000, mode: 'Cash', status: 'Acknowledged', recordedBy: 'Meenakshi Stores', at: hoursAgo(48), ref: 'Cash paid at godown' },
+          { id: 'pay2', amountPaise: 100000, mode: 'UPI', status: 'Recorded', recordedBy: 'Meenakshi Stores', at: hoursAgo(20), ref: 'UPI ref 441209' },
+        ],
+        timeline: [
+          { to: 'Pending Supplier Acceptance', actor: 'System', at: hoursAgo(72), note: 'Bid v2 frozen — ₹48.00/unit' },
+          { to: 'Accepted', actor: 'Sri Lakshmi Traders', at: hoursAgo(70), note: 'Delivery location shared for this order' },
+          { to: 'Dispatched', actor: 'Sri Lakshmi Traders', at: hoursAgo(50), note: 'Load 1: 60 units' },
+          { to: 'Partially Received', actor: 'Meenakshi Stores', at: hoursAgo(48), note: 'Receipt confirmed: 60 of 60 (Full Qty for that load)' },
+          { to: 'Partially Received', actor: 'Meenakshi Stores', at: hoursAgo(26), note: 'Receipt confirmed: 30 more · 10 outstanding' },
+        ],
+        discrepancies: [] },
+      { id: 'ORD-1043', supplier: 'Madurai Wholesale Co.', retailer: 'Meenakshi Stores', status: 'Pending Supplier Acceptance', variantId: 'v-oil', committed: 50, unitPaise: 12100, dispatchedCum: 0, receivedCum: 0, cancelledCum: 0, extraFlag: false,
+        basisPaise: 605000, adjustments: [], createdAt: hoursAgo(4), acceptBy: fromNow(20), deliveryRef: '', deliveryAddress: '14, East Masi Street, Madurai 625001',
+        payments: [], timeline: [{ to: 'Pending Supplier Acceptance', actor: 'System', at: hoursAgo(4), note: 'Awaiting supplier · expires ' + new Date(fromNow(20)).toLocaleString('en-IN') }], discrepancies: [] },
+      { id: 'ORD-1044', supplier: 'Sri Lakshmi Traders', retailer: 'Meenakshi Stores', status: 'Dispatched', variantId: 'v-soap', committed: 60, unitPaise: 1800, dispatchedCum: 60, receivedCum: 0, cancelledCum: 0, extraFlag: false,
+        basisPaise: 108000, adjustments: [], createdAt: hoursAgo(30), acceptBy: hoursAgo(28), deliveryRef: 'DISP-91 · 60 dispatched', deliveryAddress: '14, East Masi Street, Madurai 625001', deliveryPerson: 'Murugan S.', vehicleNo: 'TN 58 C 9130', contact: '+91 97510 33448',
+        payments: [], timeline: [
+          { to: 'Accepted', actor: 'Sri Lakshmi Traders', at: hoursAgo(29), note: '' },
+          { to: 'Dispatched', actor: 'Sri Lakshmi Traders', at: hoursAgo(28), note: 'Load: 60 soaps · expected today' },
+        ],
+        discrepancies: [{ id: 'DSC-7', type: 'Damaged', qty: 4, status: 'Open', expected: 60, received: 56, comment: '4 soaps crushed in transit', at: hoursAgo(6), photos: 1, thread: [{ by: 'Meenakshi Stores', at: hoursAgo(6), text: 'Reported: Damaged ×4 (photo attached)' }] }] },
+    ],
+    notifications: [
+      { id: 'n1', title: 'Out of stock: Toor Dal 1 kg', body: 'Finished today at 11:20 am.', at: hoursAgo(2), eventAt: hoursAgo(2), read: false, kind: 'out' },
+      { id: 'n2', title: 'Bids closed: REQ-231', body: '3 bids received.', at: hoursAgo(1), eventAt: hoursAgo(1), read: false, kind: 'info' },
+      { id: 'n3', title: 'Payment recorded (awaiting you)', body: '₹1,000 UPI on ORD-1042. Confirm or dispute.', at: hoursAgo(20), eventAt: hoursAgo(20), read: true, kind: 'pay' },
+      { id: 'n4', title: 'Order accepted: ORD-1042', body: 'Supplier accepted your order.', at: hoursAgo(70), eventAt: hoursAgo(70), read: true, kind: 'info' },
+    ],
+    voiceDraft: null, ocrBatch: null, syncQueue: [], idem: {}, audit: [],
+    memberships: [
+      { name: 'Priya S.', mobile: '+91 90031 22334', perms: 'Stock view · Shelf search', status: 'Active' },
+      { name: 'Arun V.', mobile: '+91 97890 44120', perms: 'Shelf search only', status: 'Invited' },
+    ],
+  };
+};
+

@@ -1,0 +1,11 @@
+# Installed for the Android (Capacitor) build — run `npm install` in this folder.
+node_modules/
+# Staged by scripts/android-sync.mjs from node_modules (UMD plugin builds).
+public/vendor/
+# Tool homes kept inside the project for reproducible/sandboxed builds.
+.capacitor-home/
+.gradle-home/
+# Workspace-local Android SDK + emulator AVD used for on-device testing (GBs).
+.android-sdk/
+# Local SDK endpoint written by scripts/build-android.mjs (machine-specific).
+android/local.properties

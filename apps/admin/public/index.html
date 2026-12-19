@@ -1,38 +1,53 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>K-Assist Admin</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 56rem; }
-    nav a { margin-right: 1rem; } .queue { border: 1px solid #ccc; border-radius: .5rem; padding: 1rem; margin: 1rem 0; }
-    button { padding: .5rem 1rem; }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="K-Assist admin console (demo).">
+  <title>K-Assist Ops Console</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>K-Assist Admin</h1>
-  <p>Shell only (T-014). Real queues load from Admin APIs after T-161; hosting via Amplify after T-AWS-07.</p>
-  <section>
-    <h2>Sign in (Admin)</h2>
-    <label>Mobile <input id="mobile" inputmode="tel" autocomplete="tel" /></label>
-    <button id="signIn" type="button">Send OTP</button>
-    <p id="authNote" role="status"></p>
-  </section>
-  <nav aria-label="Queues">
-    <a href="#verifications">Verifications</a>
-    <a href="#catalogue-proposals">Catalogue proposals</a>
-    <a href="#review-reports">Review reports</a>
-    <a href="#discrepancy-escalations">Discrepancy escalations</a>
-  </nav>
-  <main id="board">
-    <section class="queue" id="verifications"><h2>Verifications</h2><p>Queue list/detail pattern: <code>list(queue)</code> + <code>detail(id)</code> + audited <code>act()</code> — see <code>src/queues.mjs</code>.</p></section>
+  <header class="topbar">
+    <div class="topbar-in">
+      <span>
+        <span class="brand-name">K-Assist</span>
+        <span class="brand-sub">Admin</span>
+      </span>
+      <span class="spacer"></span>
+      <span class="conn-pill" id="conn-pill">Demo</span>
+      <span id="admin-chip"></span>
+    </div>
+  </header>
+
+  <main>
+    <section id="console-view">
+      <h1>Work to check</h1>
+      <p class="lede">Demo data. Pick an item to see details.</p>
+      <div class="banner ok" id="console-banner" role="status" hidden></div>
+      <div class="tabs" role="tablist" aria-label="Queues" id="queue-tabs"></div>
+      <div class="grid two" style="align-items:start">
+        <section class="card" style="padding:6px 0 0">
+          <div class="scrollx"><table class="data" id="queue-table" aria-label="Queue items"></table></div>
+        </section>
+        <section class="card" id="queue-detail" aria-live="polite"></section>
+      </div>
+      <div class="grid two" style="align-items:start">
+        <section class="card">
+          <h2>Users &amp; shops</h2>
+          <p class="tiny">Suspend needs a reason.</p>
+          <div class="scrollx"><table class="data" id="users-table"></table></div>
+          <div id="suspend-box"></div>
+        </section>
+        <section class="card">
+          <h2>Settings</h2>
+          <div id="config-body"></div>
+        </section>
+      </div>
+    </section>
   </main>
-  <script>
-    // Production auth/binding arrives with T-AWS-03 (Cognito Admin pool) + T-161.
-    document.getElementById('signIn').addEventListener('click', () => {
-      document.getElementById('authNote').textContent = 'OTP sign-in is wired in T-020/T-AWS-03. Non-admin tokens are rejected by authorizeAdmin().';
-    });
-  </script>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

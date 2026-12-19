@@ -7,7 +7,7 @@
 | Version | 1.0 |
 | Status | Baseline for design and implementation |
 | Alignment | ISO/IEC/IEEE 29148 concepts (stakeholder needs, requirements, validation) |
-| Revision | v1.1 AWS-centric revision: AWS is the mandatory execution backbone (FR-AWS-001…012, NFR-AWS-* in §12). All v1.0 business requirements (FR-ONB…FR-XCU, BR-01…18) are preserved unchanged; AWS wording identifies the implementation service, never replacing the capability requirement. Companion: `AWS_UTILIZATION_MATRIX.md` |
+| Revision | v1.2 (T-AWS-03 revision) on v1.1 AWS-centric revision: AWS is the mandatory execution backbone (FR-AWS-001…012, NFR-AWS-* in §12). **v1.2 changes:** the Admin login/Cognito Admin pool is removed (single Business pool, mobile OTP only); business verification is **automatic** (FR-ONB-005: GSTIN registry lookup or photo+name+location, flagged `Requires Review` otherwise — no administrator queue). All other v1.1/v1.0 business requirements are preserved; AWS wording identifies the implementation service, never replacing the capability requirement. Companion: `AWS_UTILIZATION_MATRIX.md` |
 | Companion documents | `SYSTEM_DESIGN.md` (KASSIST-SDD-001), `IMPLEMENTATION_TASKS.md` (KASSIST-TASKS-001), `DOCUMENTATION_COVERAGE_AUDIT.md` |
 | Primary context | Local kirana/grocery retailers and nearby wholesalers/suppliers, Tamil Nadu towns/cities, festive/winter peaks (Christmas, New Year, Pongal/Thai, other regional festivals) |
 | Product positioning | **Integrated retailer–supplier operational ecosystem** — internal retail operations **plus** external procurement marketplace. Not a standalone inventory tracker, generic e-commerce store, supplier directory, billing app, or payment app. |
@@ -38,7 +38,7 @@ Help retailers anticipate stock depletion and procure from reliable nearby suppl
 | Retailer / Shopkeeper | Owner/operator of a retail shop; primary user. Owns a `Shop` and its `Inventory`. |
 | Supplier / Wholesaler | Verified (or pending-verification) business supplying goods to retailers within a serviceable area. |
 | Store Staff | Person authorized by a retailer for a defined permission subset (search, location, limited inventory help). |
-| Platform Administrator | Platform operator for verification, catalogue, reports/disputes, configuration. |
+| Platform Administrator (**removed actor**, v1.2) | Former operator class for verification/catalogue/reports. No Admin Cognito pool or login exists any more; operations tooling is an unauthenticated local demo console (§3.2, FR-ADM-* revision notes). Verification is automatic (FR-ONB-005). |
 | Delivery Personnel | Optional external actor acting on an authorized order/delivery only (Module 7). Not a mandatory platform account class in MVP unless OD-08 resolves otherwise. |
 | Canonical Product | Central catalogue product identity independent of language/spelling (e.g. Toor Dal). One canonical product has many `ProductAlias` rows. |
 | Product Variant / SKU | Distinguishable sellable unit: canonical product + brand + variant/type + pack size + unit of measurement + category. Variants are never merged on name similarity alone. |
@@ -53,7 +53,7 @@ Help retailers anticipate stock depletion and procure from reliable nearby suppl
 | Discrepancy | Linked record of missing/damaged/incorrect quantity (allegation until resolved; never auto-treated as proven violation, BR-14). |
 | Payment Transaction | Recorded cash/UPI/other settlement against an order; requires separate acknowledgement state (BR-06). |
 | Outstanding Balance | Derived `Payable − AcknowledgedPayments` under the settlement rule in §10.8 (never hand-edited). |
-| Verification Status | `Pending`, `Verified`, `Rejected`, `Requires Review` — business verification, distinct from OTP mobile proof. |
+| Verification Status | `Verified` or `Requires Review` (flagged) written by automatic evaluation (FR-ONB-005); `Pending`/`Rejected` remain in the DB enum for legacy/schema compatibility only — no actor sets them in the current model. Distinct from OTP mobile proof. |
 
 Status vocabularies for Order, Delivery, Payment, Bid, Request, Discrepancy, Review are defined once in §14 and reused verbatim in the SDD.
 
@@ -65,7 +65,7 @@ Status vocabularies for Order, Delivery, Payment, Bid, Request, Discrepancy, Rev
 
 ### 3.2 Secondary
 - **Store Staff / Temporary Workers (mandatory actor, retailer-authorized).** Location search by name/alias/brand/category; stock visibility and limited updates only where authorized.
-- **Platform Administrator (mandatory).** Verification queue, catalogue moderation, reports/reviews/disputes, suspicious-activity monitoring, categories/configuration.
+- **Operations console (no login; local demo only).** Unauthenticated demo shell surfacing flagged verifications, catalogue proposals, review reports and discrepancy escalations. It is **not** a production principal and must not be deployed publicly until a production authorization model is decided (OD-28). Shop verification itself is automatic (FR-ONB-005).
 - **Delivery Personnel (optional/external).** Order-scoped delivery info and status updates only when explicitly authorized for that order. See OD-08.
 
 ### 3.3 User-class characteristics
@@ -116,26 +116,26 @@ Each FR states: **Actor · Preconditions · Trigger · Behaviour · Alternate/ex
 ### FR-ONB-002 Account type and business category
 - **Actor:** authenticated prospective user. **Pre:** FR-ONB-001 done. **Trigger:** onboarding step.
 - **Behaviour:** user selects account type (`Retailer`|`Supplier`) and shop/business category (`Grocery`|`Pharmacy`|`Others`). Category is stored on the shop/business profile and constrains catalogue visibility and verification handling. **Pharmacy is not assumed equivalent to grocery** (BR-15, OD-06).
-- **Alternate:** changing type/category after verification requires re-review (`Requires Review`). **Priority:** Must.
-- **AC:** profile records type+category; pharmacy accounts carry the BR-15 warning/pending-regulatory state until OD-06 is resolved; downstream catalogue/requests respect category.
+- **Alternate:** changing type/category after verification re-runs automatic evaluation (FR-ONB-005) — outcome `Verified` or flagged `Requires Review`. **Priority:** Must.
+- **AC:** profile records type+category; pharmacy accounts are flagged with the BR-15 regulatory-gate reason until OD-06 is resolved; downstream catalogue/requests respect category.
 
 ### FR-ONB-003 GSTIN-or-alternative verification submission
-- **Actor:** Retailer/Supplier. **Pre:** FR-ONB-002. **Trigger:** verification step.
-- **Behaviour:** user submits GSTIN *or* alternative evidence (business documents/shop photographs) — GSTIN is **not mandatory** for non-GST businesses. Where GSTIN is given, the system records it and, *if* a verification mechanism is available, checks it; no external API is assumed (§21 OD-07). Status starts `Pending`.
-- **Alternate:** malformed GSTIN → inline validation, submission blocked for that field only; missing GSTIN → alternative-evidence path remains available. **Priority:** Must (submission), Should (automated GSTIN check, only when procured).
-- **AC:** a non-GST shop can complete submission via alternative evidence; GSTIN format errors are caught before submit; status is visibly distinct from OTP success.
+- **Actor:** Retailer/Supplier. **Pre:** FR-ONB-001/002 (mobile OTP + shop name/category/location entered). **Trigger:** verification step.
+- **Behaviour:** user submits GSTIN *or* proceeds with no GSTIN using photo+name+location — GSTIN is **not mandatory** for non-GST businesses. A provided GSTIN is format-checked, then checked automatically by FR-ONB-005 against the GSTIN registry (`gstin_registry`: TEST_SEED rows in dev/test; production GSTN/GSP port per FR-ONB-009). No GSTIN → the photo route is evaluated. There is no `Pending` waiting state and no human queue: submission triggers automatic evaluation and its result is written immediately.
+- **Alternate:** malformed GSTIN → inline validation, that field only (user may fix it or clear it and use the photo route); missing GSTIN → photo route remains available. **Priority:** Must.
+- **AC:** a non-GST shop can complete submission via photo+name+location; GSTIN format errors are caught before submit; the resulting verification status is visibly distinct from OTP success.
 
 ### FR-ONB-004 Shop photograph, details and location capture
 - **Actor:** Retailer/Supplier. **Pre:** FR-ONB-002/003 started. **Trigger:** shop-setup step.
-- **Behaviour:** user uploads a physical-shop photograph (supporting evidence, BR-11), enters shop/business details (name, address, contact) and sets location/service area with explicit consent. Photographs stored with retention/access rules (§16).
+- **Behaviour:** user uploads a physical-shop photograph, enters shop/business details (name, address, contact) and sets location/service area with explicit consent. Photographs stored with retention/access rules (§16). Shop name + location are collected at the shop-details step (FR-ONB-002); the photo at this step completes the non-GSTIN verification inputs (BR-11).
 - **Alternate:** camera unavailable → gallery upload; location denied → manual address/pin entry with reduced discovery radius flagged. **Priority:** Must.
-- **AC:** shop photo + details + location (or flagged manual fallback) persist; photo is labelled supporting evidence in admin review, never auto-`Verified`.
+- **AC:** shop photo + details + location (or flagged manual fallback) persist; with no GSTIN, photo+name+location together are sufficient inputs for automatic `Verified` (FR-ONB-005) — the photo alone never substitutes for OTP proof.
 
-### FR-ONB-005 Verification lifecycle (admin-mediated)
-- **Actor:** Platform Administrator. **Pre:** submission exists. **Trigger:** admin review action.
-- **Behaviour:** admin moves `Pending → Verified | Rejected | Requires Review` with reason/note; user sees status and next step. Only `Verified` businesses may transact fully (bid/order/payment) per BR-12; `Pending` may prepare catalogue/inventory.
-- **Alternate:** rejection requires a reason shown to the applicant; `Requires Review` returns the business to the queue with outstanding items listed. **Priority:** Must.
-- **AC:** every transition is timestamped with actor+reason (audit); an unverified supplier cannot submit a winning bid/order; a rejected applicant can resubmit.
+### FR-ONB-005 Verification lifecycle (automatic; no administrator)
+- **Actor:** System (verification service in Lambda; actor recorded as `System`). **Pre:** FR-ONB-001…004 inputs exist. **Trigger:** submission, resubmission, or identity-field profile edit (FR-ONB-007).
+- **Behaviour:** evaluation is synchronous and rule-based, writing `business_verifications(status, verification_method, flag_reasons[])` + history row (actor `System`) + applicant notification (FR-NOT-003): **(a)** Pharmacy category → flagged `Requires Review`, method `REGULATORY_GATE`, reason `pharmacy_regulatory_gate` (BR-15); **(b)** GSTIN provided → method `GSTIN_DB`: format invalid → flagged (`gstin_format_invalid`); found + `Active` in `gstin_registry` → `Verified` (`gstin_found_in_test_registry` in test-seed mode); not found → flagged (`gstin_not_in_test_registry`); **(c)** no GSTIN → method `PHOTO_NAME_LOCATION`: photo + shop name + location all present → `Verified` (`photo_name_location_complete`); any missing → flagged with `missing_shop_photo`/`missing_shop_name`/`missing_location` reasons. Production matching refinements (GSTIN status/name match, photo board OCR, geocode/duplicate checks) are FR-ONB-009. Only `Verified` businesses transact fully (BR-12); flagged businesses may prepare catalogue/inventory, cannot publish/bid/order/acknowledge payments, and resubmit after correction (re-evaluation overwrites current status, history preserved).
+- **Alternate:** provider/registry unavailable → flagged with an availability reason and retry affordance — never auto-`Verified` on outage, never a silent bypass; `Rejected` is not written by the current model (flagged is the failure state). **Priority:** Must.
+- **AC:** GSTIN-in-registry and complete photo trio each yield `Verified` with no human action; not-found GSTIN and missing-photo submissions yield flagged `Requires Review` with reasons shown to the applicant; every evaluation is timestamped with actor `System` + method + reasons (audit); a flagged/unverified supplier cannot submit a winning bid/order (negative tests).
 
 ### FR-ONB-006 Store staff invitation and shop membership
 - **Actor:** Retailer (shop owner). **Pre:** retailer shop exists. **Trigger:** owner invites staff by mobile number.
@@ -145,37 +145,44 @@ Each FR states: **Actor · Preconditions · Trigger · Behaviour · Alternate/ex
 
 ### FR-ONB-007 Profile and business-detail maintenance
 - **Actor:** Retailer/Supplier owner. **Pre:** account exists. **Trigger:** user edits profile.
-- **Behaviour:** business name, contact, service area, delivery preferences and preferred language can be updated; changes to legal/identity fields reset verification to `Requires Review`.
-- **Priority:** Should. **AC:** identity-field edit is audited and re-queued; non-identity edits apply immediately.
+- **Behaviour:** business name, contact, service area, delivery preferences and preferred language can be updated; changes to identity fields (shop name, address/location, category, GSTIN) re-run automatic evaluation (FR-ONB-005) with the stored photo/GSTIN on file.
+- **Priority:** Should. **AC:** identity-field edit is audited and immediately re-evaluated (`Verified` stays `Verified` only if the rules still pass, else flagged with reasons); non-identity edits apply immediately.
 
 ### FR-ONB-008 Registration submission completion
-- **Actor:** Retailer/Supplier. **Pre:** FR-ONB-001…004 complete. **Trigger:** user taps submit.
-- **Behaviour:** system creates the `Shop`/supplier profile in `Pending` verification, shows a confirmation with status and expected next steps, and notifies admin queue (FR-NOT-003).
-- **Priority:** Must. **AC:** submitted (but unverified) account can explore catalogue/inventory setup yet is blocked from winning bids/orders until `Verified`.
+- **Actor:** Retailer/Supplier. **Pre:** FR-ONB-001…004 complete. **Trigger:** user taps submit ("Verify automatically").
+- **Behaviour:** system creates/updates the `Shop`/supplier profile, runs automatic evaluation (FR-ONB-005), shows the result with method/reasons and next steps, and notifies the applicant (FR-NOT-003). `Verified` → the shop starts using K-Assist (inventory, purchasing, orders and other permitted features per account type); flagged → stays in onboarding to correct details and resubmit (catalogue/inventory preparation remains possible per BR-12).
+- **Priority:** Must. **AC:** verified account proceeds into the app in the same session; flagged account is blocked from winning bids/orders until a resubmission evaluates `Verified`.
+
+### FR-ONB-009 Production verification integrations (GSTIN + non-GSTIN)
+- **Actor:** System (verification ports). **Pre:** FR-ONB-005 evaluation exists (test-registry mode). **Trigger:** production enablement (staged; test-seed mode remains the dev/test default).
+- **Behaviour — GSTIN route:** a `GstinVerificationPort` performs a live GSTIN lookup via GSTN through a licensed GSP/API provider (GSTIN/API access is not available directly; provider onboarding/KYC is a procurement task): returns registration status (`Active`/`Cancelled`/not-found), legal name, trade name, registration date and principal place of business. Results are cached in `gstin_registry` (`source=GSTN|GSP`, `fetched_at`, TTL refresh; PAN never stored in plain text). Production matching: GSTIN found + `Active` + entered shop name matches registry trade/legal name (normalised comparison) → `Verified`; not found (`gstin_not_found`), cancelled (`gstin_cancelled`), name mismatch (`gstin_name_mismatch`), or provider unavailable (`gstin_provider_unavailable`, retryable) → flagged. GSTIN check-digit/format validation precedes lookup. Provider credentials live in Secrets Manager; lookup volume/cost is capped (NFR-COST-01).
+- **Behaviour — non-GSTIN route:** the same three inputs (photo, name, location) gain machine checks, no new documents required: presigned S3 upload with type/size scan (FR-AWS-002); OCR of the shop-board name in the photo vs entered name (Textract where supported, else the FR-AWS-003 alt-OCR port) — mismatch → `shop_board_name_mismatch`; EXIF GPS (when present and consented) vs entered/geocoded location distance — gross mismatch → `location_mismatch` (missing EXIF is not fatal; geocoded address is the location of record); photo perceptual-hash + mobile/address duplicate detection — duplicate → `duplicate_shop_suspected`; unusable image → `photo_unusable`. All pass → `Verified` (`PHOTO_NAME_LOCATION`); any failure → flagged with reasons. Checks run async after upload where needed, but the shop is not `Verified` until they pass (flagged-pending-checks surfaces as flagged with the running reason, never silently verified).
+- **Alternate:** any port outage → flagged with availability reason + retry; users may correct/resubmit or switch routes (add GSTIN / add photo). No bypass path exists.
+- **Priority:** Should (production hardening; port contracts + test-seed mode are the MVP Must). **AC:** port contracts are adapter-swappable (test registry = fake adapter); GSTIN cancelled/name-mismatch fixtures flag correctly; board-name OCR mismatch fixture flags; provider-down fixture flags without verifying; every production evaluation records method, reasons, provider/source and timestamps.
 
 ---
 
 ## 8. Functional requirements — Module 2: Catalogue & inventory setup (FR-CAT, FR-INV init)
 
 ### FR-CAT-001 Canonical product catalogue
-- **Actor:** Administrator (creates), all users (read). **Pre:** admin authenticated. **Trigger:** catalogue curation.
+- **Actor:** Operator via seed/migration or ops-console demo (creates; no Admin login), all users (read). **Pre:** seed/migration applied. **Trigger:** catalogue curation.
 - **Behaviour:** system maintains canonical products language-independently (canonical ID, category, unit, status) separate from display names. MVP seed = common festive grocery items (OD-05).
 - **Priority:** Must. **AC:** two languages display the same canonical ID/product; deactivated products are excluded from new resolution but retained historically.
 
 ### FR-CAT-002 Many-to-one alias mapping
-- **Actor:** Administrator (curates), system (suggests from user corrections). **Pre:** canonical product exists. **Trigger:** alias added/confirmed.
+- **Actor:** Operator (curates in ops-console demo), system (suggests from user corrections). **Pre:** canonical product exists. **Trigger:** alias added/confirmed.
 - **Behaviour:** many aliases (name variants, spellings, abbreviations, Tamil/English regional forms, transliterations) map to one canonical product; each alias records language/script, normalized form, source and status. Example normative: `Thuvaram Paruppu|Thuvaram|Toor Dal|Thu. Parupu → Toor Dal`.
 - **Alternate:** conflicting alias claim (alias pointing to two incompatibles) → `Requires Review`, never silently rebound. **Priority:** Must.
 - **AC:** resolving any listed Toor Dal alias returns Toor Dal; an alias cannot simultaneously resolve to two different variants (BR-08).
 
 ### FR-CAT-003 Variant/SKU identity separation
-- **Actor:** Administrator/Retailer (proposes), system (enforces). **Pre:** canonical product exists. **Trigger:** variant creation or resolution.
+- **Actor:** Operator/Retailer (proposes), system (enforces). **Pre:** canonical product exists. **Trigger:** variant creation or resolution.
 - **Behaviour:** a sellable `ProductVariant`/SKU = canonical product + brand + variant/type + pack size + unit of measurement + category. Matching considers **all** identity fields; 500 g vs 1 kg (and different brands) remain distinct even with similar names.
 - **Alternate:** insufficient identity in input (e.g. voice says "atta" with no brand/size) → candidate list for confirmation, never a guessed merge. **Priority:** Must.
 - **AC:** 500 g and 1 kg Aashirvaad Atta resolve to different SKUs; unbranded mention yields disambiguation, not silent selection.
 
 ### FR-CAT-004 Product photographs
-- **Actor:** Administrator/Retailer/Supplier contributor. **Pre:** product/variant exists. **Trigger:** image upload.
+- **Actor:** Operator/Retailer/Supplier contributor. **Pre:** product/variant exists. **Trigger:** image upload.
 - **Behaviour:** each product/variant may carry photographs for visual identification; images are moderated (FR-ADM-002), stored with ownership/licence metadata, and shown in search/resolution confirmation.
 - **Priority:** Must (at least seed imagery for MVP catalogue). **AC:** confirmed-but-unmoderated images are not publicly shown as canonical; takedown hides the image without deleting audit history.
 
@@ -432,7 +439,7 @@ Each FR states: **Actor · Preconditions · Trigger · Behaviour · Alternate/ex
 
 ### FR-ORD-008 Order lists & detail (party-scoped)
 - **Actor:** Retailer / Supplier. **Pre:** authenticated party. **Trigger:** open Orders.
-- **Behaviour:** each party sees only its own orders with status, counterparty business name, items, totals, outstanding qty/balance, next-action hint. Admin sees all (FR-ADM-001).
+- **Behaviour:** each party sees only its own orders with status, counterparty business name, items, totals, outstanding qty/balance, next-action hint. (No Admin principal sees all — v1.2; ops-console demo visibility only.)
 - **Priority:** Must. **AC:** retailer A cannot open retailer B's order by ID manipulation (403 + audit log).
 
 ### FR-DEL-001 Dispatch notification & delivery information sharing
@@ -467,7 +474,7 @@ Each FR states: **Actor · Preconditions · Trigger · Behaviour · Alternate/ex
 - **Priority:** Must. **AC:** discrepancy is queryable by both parties; photo evidence stored and linked; no automatic supplier-violation judgement is made (BR-14).
 
 ### FR-DEL-007 Discrepancy resolution workflow
-- **Actor:** Supplier responds; Retailer confirms outcome; Admin mediates if escalated. **Pre:** discrepancy `Open`. **Trigger:** supplier response / retailer agreement / admin decision.
+- **Actor:** Supplier responds; Retailer confirms outcome; escalations surface in the ops-console demo for visibility (no admin mediation actor in v1.2). **Pre:** discrepancy `Open`. **Trigger:** supplier response / retailer agreement.
 - **Behaviour:** states `Open → Responded → (Resolved | Escalated) → Closed` (§14). Resolution records agreed remedy (replace quantity, credit/adjust payable, accept-return, no-remedy-agreed) with quantities/amounts; remedies that add stock require a new verified receipt (FR-DEL-003) — dialogue alone never adds stock. Unresolved items remain visible in fulfilment record as *disputed*, not proven fault.
 - **Priority:** Must (record+respond), Should (structured remedy amounts in MVP). **AC:** agreed replacement of 10 damaged units adds stock only after receipt confirmation of the replacement; disputed-but-unresolved discrepancy does not auto-deduct supplier rating beyond "disputed" factual marker.
 
@@ -592,35 +599,37 @@ Each FR states: **Actor · Preconditions · Trigger · Behaviour · Alternate/ex
 - **Priority:** Must (core events), Should (reminder cadence polish). **AC:** each listed event produces a notification record to the correct party/parties in integration tests.
 
 ### FR-NOT-002 Notification inbox & delivery channels
-- **Actor:** Retailer/Supplier/Staff/Admin (scoped). **Behaviour:** in-app notification inbox is the system of record; push (and SMS fallback for critical OTP/verification events, OD-02) are delivery channels. Reading/snoozing inbox items does not alter domain state.
+- **Actor:** Retailer/Supplier/Staff (scoped). **Behaviour:** in-app notification inbox is the system of record; push (and SMS fallback for critical OTP/verification events, OD-02) are delivery channels. Reading/snoozing inbox items does not alter domain state.
 - **Priority:** Must (inbox), Should (push). **AC:** offline push failure still leaves inbox item; marking read is per-user scoped.
 
-### FR-NOT-003 Admin & event-queue notifications
-- **Actor:** System → Administrator. **Trigger:** verification submissions, reports, discrepancy escalations, provisional-product proposals. **Behaviour:** queued work items with priority/context links, distinct from business-user alerts.
-- **Priority:** Must. **AC:** new verification submission creates exactly one admin queue item (deduped).
+### FR-NOT-003 Verification-result & ops-queue notifications
+- **Actor:** System → applicant shop owner (record); ops console (demo visibility). **Trigger:** automatic verification evaluated (Verified or flagged), reports, discrepancy escalations, provisional-product proposals. **Behaviour:** the applicant receives exactly one result notification (deduped by idempotency key) with status, method and flag reasons; flagged submissions additionally appear in the ops-console verifications queue (local demo, no login) for visibility — no human decision is part of the flow.
+- **Priority:** Must. **AC:** each evaluation creates exactly one applicant notification; a flagged result lists its reasons; replaying the evaluation event does not duplicate the notification.
 
 ### FR-NOT-004 Notification dedupe, retry & ordering safety
 - **Actor:** System. **Behaviour:** each notification carries an event idempotency key; retries/replays never create duplicate effective notifications; per-recipient ordering by event timestamp is preserved in inbox. Delayed notifications state their event time (not arrival time) so stale alerts are recognizable.
 - **Priority:** Must. **AC:** replaying the same domain event 3× yields 1 inbox item per recipient.
 
+> **v1.2 revision note (FR-ADM-*):** the Admin login and Admin Cognito pool are removed. FR-ADM-001…005 now describe **ops-console demo capabilities and system behaviours only** — the console is an unauthenticated local demo shell and is not a production principal. Enforcement that must hold in production (suspension gate, moderation state transitions, config scoping) is server-side in `authorize()`/Aurora regardless of who clicks in the demo. A production authorization model for suspend/moderation/config actions is **OD-28** (undecided; blocks any public deployment of ops tooling). Verification is FR-ONB-005 (automatic), not FR-ADM.
+
 ### FR-ADM-001 User/business administration
-- **Actor:** Platform Administrator. **Behaviour:** list/search users, shops, suppliers; view verification evidence; suspend/reactivate accounts (suspension blocks new bids/orders, preserves history); all actions reasoned+audited.
-- **Priority:** Must. **AC:** suspended supplier cannot submit bids; history remains readable by counterparties.
+- **Actor:** Operator (ops-console demo). **Behaviour:** list/search users, shops, suppliers; view verification evidence/results; suspend/reactivate accounts (suspension blocks new bids/orders, preserves history); all actions reasoned+audited. (Shop verification itself is automatic — FR-ONB-005.)
+- **Priority:** Must (demo + server-side suspension gate). **AC:** suspended supplier cannot submit bids; history remains readable by counterparties.
 
 ### FR-ADM-002 Catalogue & alias moderation
-- **Actor:** Administrator. **Behaviour:** approve/reject provisional products/aliases/images (FR-CAT-004/007); resolve alias conflicts (FR-CAT-002); merge/deactivate canonical products only via audited operations that re-point variants/aliases without rewriting history.
+- **Actor:** Operator (ops-console demo). **Behaviour:** approve/reject provisional products/aliases/images (FR-CAT-004/007); resolve alias conflicts (FR-CAT-002); merge/deactivate canonical products only via audited operations that re-point variants/aliases without rewriting history.
 - **Priority:** Must. **AC:** rejected provisional item remains shop-local provisional; approved promotion re-points aliases atomically.
 
 ### FR-ADM-003 Reports, reviews & discrepancy escalation handling
-- **Actor:** Administrator. **Behaviour:** triage reported reviews, discrepancies escalated by parties, and suspicious-transaction reports; actions (hide review, record mediation outcome on discrepancy, warn/suspend account) are reasoned and notified to affected parties where applicable.
+- **Actor:** Operator (ops-console demo). **Behaviour:** triage reported reviews, discrepancies escalated by parties, and suspicious-transaction reports; actions (hide review, record mediation outcome on discrepancy, warn/suspend account) are reasoned and notified to affected parties where applicable.
 - **Priority:** Must (queue+hide/warn), Should (structured mediation in MVP). **AC:** hiding a review notifies its author with reason path; mediation outcome appends to discrepancy history, never edits original reports.
 
 ### FR-ADM-004 Suspicious-activity monitoring (MVP scope)
-- **Actor:** System→Administrator. **Behaviour:** MVP surfaces objective flags only: repeated bid-price anomalies are *not* auto-judged; flags = duplicate accounts (same mobile/shop photo hash — recommendation), review-pattern bursts (FR-REV-005), excessive cancellations with reasons, acknowledgement-dispute repeats. Admin decides; no automated punishment in MVP.
+- **Actor:** System→Operator (ops-console demo). **Behaviour:** MVP surfaces objective flags only: repeated bid-price anomalies are *not* auto-judged; flags = duplicate accounts (same mobile/shop photo hash — recommendation; production non-GSTIN duplicate check FR-ONB-009), review-pattern bursts (FR-REV-005), excessive cancellations with reasons, acknowledgement-dispute repeats. No automated punishment in MVP; flagged items are visible for operator follow-up in the demo console.
 - **Priority:** Should. **AC:** flags are listable with underlying fact links; no account is auto-suspended by flag engine in MVP.
 
 ### FR-ADM-005 Platform configuration
-- **Actor:** Administrator. **Behaviour:** manages categories, cancellation-reason dropdown values (FR-ORD-005), bidding-window min/max/defaults (OD-12), low-stock defaults, notification templates (Tamil/English), and feature flags for staged capabilities.
+- **Actor:** Operator (ops-console demo / `admin_config` seeds). **Behaviour:** manages categories, cancellation-reason dropdown values (FR-ORD-005), bidding-window min/max/defaults (OD-12), low-stock defaults, notification templates (Tamil/English), and feature flags for staged capabilities.
 - **Priority:** Must. **AC:** changing a cancellation-reason list affects future cancels only; historical reason strings remain intact.
 
 ---
@@ -646,8 +655,8 @@ Each FR states: **Actor · Preconditions · Trigger · Behaviour · Alternate/ex
 
 ### FR-AWS-001 AWS-backed authentication via Amazon Cognito (OTP ≠ business verification)
 - **Justification:** retailers/suppliers/staff need secure mobile identity without building an auth system. **AWS dependency:** Amazon Cognito User Pool (phone/OTP sign-in), API Gateway Cognito authorizer, Lambda pre/post-auth hooks only where needed.
-- **Behaviour:** Cognito proves control of the mobile number (FR-ONB-001). Business verification (FR-ONB-005, GSTIN-or-alternative) remains a separate Lambda/admin workflow with its own status; Cognito attributes carry `accountType`, `shopId`(s) claims mapped server-side to memberships. Cognito groups/claims are *hints* — every API call re-checks shop scope server-side (SDD §10).
-- **AC:** valid OTP (via Cognito) logs in; unverified business still cannot bid/order (BR-12); disabling a Cognito user blocks login but preserves history.
+- **Behaviour:** a single Cognito Business User Pool proves control of the mobile number (FR-ONB-001; SMS via AWS End User Messaging SMS direct with a dedicated scoped caller role — T-AWS-03). **There is no Admin pool and no admin authorizer.** Business verification (FR-ONB-005/009) is a separate automatic Lambda workflow with its own status; Cognito attributes carry `accountType`, `shopId`(s) claims mapped server-side to memberships. Cognito groups/claims are *hints* — every API call re-checks membership (retailer/supplier ownership), shop scope, verification status and suspension server-side (SDD §10).
+- **AC:** valid OTP (via Cognito) logs in; flagged/unverified business still cannot bid/order (BR-12); the synthesized template contains exactly one Cognito pool and no Admin pool/login; disabling a Cognito user blocks login but preserves history.
 - **Failure:** Cognito/SMS provider outage → login unavailable with clear retry message; no bypass login exists; existing access tokens expire naturally (≤15 min) — documented customer impact, accepted for MVP.
 
 ### FR-AWS-002 Secure document upload to Amazon S3 with processing trigger
@@ -741,16 +750,16 @@ Targets below are **proposals to validate with pilot data**, not commitments. Ea
 | NFR-AWS-02 | Cost | MVP runs on pay-per-use serverless (Lambda/API GW/SQS/EventBridge/SFN executions, Aurora v2 ACUs, S3, Textract/Transcribe per-unit) with AWS Budgets alerts at 50/80/100% of pilot envelope (amount OD-26) and auto-cleanup of dev resources; Free Tier only if verified eligible (OD-26) — never assumed | Budget reports, T-AWS-16 |
 | NFR-AWS-03 | Region feasibility | Single primary Region `ap-south-1` (Mumbai) default (OD-22): verify per-service availability incl. Bedrock models, Location Service, Transcribe `ta-IN` mode, WAF-on-API-GW before committing features; any unsupported service degrades per FR-AWS failure clauses, never blocks core ledgers | Region service matrix (T-AWS-02) |
 | NFR-AWS-04 | Async reliability | Every async hop (S3→SFN, Transcribe job, SQS notify, EventBridge rule) has retry + DLQ + alarm; poison messages never lose business writes (Aurora tx first, events after via outbox) | Failure tests TC-AWS-* |
-| NFR-AWS-05 | Security baseline | Per-function IAM least-privilege, KMS SSE on S3/Aurora, Secrets Manager for provider keys, WAF managed rules + throttling on public API stages, Cognito MFA-ready config for Admin pool | IAM/WAF tests T-AWS-13/14 |
+| NFR-AWS-05 | Security baseline | Per-function IAM least-privilege, KMS SSE on S3/Aurora, Secrets Manager for provider keys, WAF managed rules + throttling on public API stages, single Business Cognito pool with scoped EUM SMS caller role (no Admin pool) | IAM/WAF tests T-AWS-13/14 |
 
 ## 13. User journeys and use cases
 
 Each UC: **Actors · Preconditions · Main flow · Alternate/Exception flows**. Business rules (§14) and FRs are cited, not repeated.
 
 ### UC-01 Retailer onboarding to first inventory (Modules 1–2) — P-A1,P-A5
-- **Actors:** Retailer, Admin, System. **Pre:** mobile + shop.
-- **Main:** select language → OTP (FR-ONB-001) → type/category (002) → GSTIN-or-alternative + shop photo/details/location (003/004) → submit `Pending` (008) → (admin verifies 005) → catalogue search/manual add or register-photo init with per-line review (FR-INV-002/003, FR-CAT-006) → set selling prices (FR-CAT-005) + thresholds (FR-LOW-001) + shelf locations (FR-LOC-001) → inventory ready.
-- **Alternate:** non-GST shop uses alternative evidence; OCR illegible lines fall back to manual entry per line; admin `Requires Review` loops back with items listed.
+- **Actors:** Retailer, System (automatic verification). **Pre:** mobile + shop.
+- **Main:** select language → mobile OTP (FR-ONB-001) → shop details: type/category/name/location (002) → verification inputs: GSTIN (test registry) or shop photo (003/004) → verify automatically (008): `Verified` → start using K-Assist; catalogue search/manual add or register-photo init with per-line review (FR-INV-002/003, FR-CAT-006) → set selling prices (FR-CAT-005) + thresholds (FR-LOW-001) + shelf locations (FR-LOC-001) → inventory ready.
+- **Alternate:** non-GST shop verifies via photo+name+location; mismatched/uncertain submission is flagged `Requires Review` with reasons → user corrects and resubmits (no human queue); OCR illegible lines fall back to manual entry per line.
 
 ### UC-02 Voice sale deduction during billing (Module 3A) — P-A2,P-A3,P-A5
 - **Pre:** inventory initialised; mic permission. **Main:** push-to-talk (FR-VOI-001) → speak items → draft (003) → alias/variant resolution (004) → confirm high-confidence, resolve ambiguous → `Sale` movements deduct (005) → low-stock flag may raise (FR-LOW-002).
@@ -772,8 +781,8 @@ Each UC: **Actors · Preconditions · Main flow · Alternate/Exception flows**. 
 ### UC-07 Corrections & reconciliation (Module 9) — P-A6
 - **Main:** open listing → latest-five (FR-INV-008) → correct/reverse via compensating movement with reason → balances restore, originals retained. Periodic physical count → adjustments (FR-INV-009).
 
-### UC-08 Verification & moderation (Admin) — P-A6,P-D3
-- **Main:** queue → inspect evidence → Verified/Rejected/Requires Review (FR-ONB-005); catalogue/alias/image approvals (ADM-002); review reports/discrepancy escalations (ADM-003). All reasoned, audited, notified.
+### UC-08 Verification flags & ops queues (no login) — P-A6,P-D3
+- **Main:** automatic evaluation writes Verified/flagged results with reasons (FR-ONB-005) and notifies the applicant; flagged submissions appear in the ops-console verifications queue (local demo, unauthenticated) alongside catalogue/alias/image approvals (ADM-002) and review/discrepancy queues (ADM-003). Demo actions are reasoned/audited in local state; production ops authorization is OD-28.
 
 ## 14. Business rules (normative) and status vocabularies
 
@@ -788,17 +797,17 @@ Each UC: **Actors · Preconditions · Main flow · Alternate/Exception flows**. 
 - **BR-08** Alias mismatch guard: aliases resolve canonical identity but never override incompatible brand/variant/pack-size/unit/category; ambiguity → candidates.
 - **BR-09** Frozen commerce: selected bid terms freeze into the order; no silent post-selection price/qty changes (FR-BID-005). Bid prices + accepted terms remain traceable to bid version.
 - **BR-10** Margin honesty: cards show purchase price vs configured selling price, gross margin % = (SP−PP)/SP×100, markup % = (SP−PP)/PP×100, labelled "Estimated margin (not guaranteed profit)"; missing SP → "not configured". **BR-10b** Multi-supplier fulfilment only with explicit retailer consent as separate orders.
-- **BR-11** OTP ≠ business proof; shop photo = supporting evidence; GSTIN checked only when a mechanism exists; GSTIN never mandatory for non-GST businesses.
-- **BR-12** Verification gate: only `Verified` businesses fully transact (publish-for-bids, bid, accept orders, acknowledge payments); `Pending` may prepare. Suspension blocks new transactions, preserves history.
+- **BR-11** OTP ≠ business proof. Business verification is automatic (FR-ONB-005): GSTIN checked against the registry/production port when provided; without GSTIN, shop photo + name + location together verify. GSTIN is never mandatory for non-GST businesses, and a shop photo alone never substitutes for OTP.
+- **BR-12** Verification gate: only `Verified` businesses fully transact (publish-for-bids, bid, accept orders, acknowledge payments); flagged (`Requires Review`, incl. pharmacy regulatory gate) businesses may prepare catalogue/inventory but cannot transact until correction + resubmission evaluates `Verified`. Suspension blocks new transactions, preserves history.
 - **BR-13** No forecast claims without defined method + sufficient data (FR-LOW-005).
 - **BR-14** Discrepancies/reviews are allegations/records, not proven violations, until resolution/moderation records an outcome.
 - **BR-15** **Pharmacy guardrail:** grocery workflows must not be assumed sufficient for pharmacy. Until OD-06 legal/regulatory validation (licences, schedule/prescription products, storage, catalogue controls, sale restrictions), pharmacy category remains gated (`Requires Review`/restricted catalogue) — see §19.
 - **BR-16** Settlement rule: Outstanding = CurrentPayable − ΣAcknowledgedPayments; `Recorded` ≠ settled; disputes freeze settlement effect of the disputed amount. Cash/UPI truth is party-acknowledged, never platform-verified in MVP.
 - **BR-17** Server time is authoritative for deadlines (bidding window, acceptance deadline, OTP expiry); client clocks never extend windows.
-- **BR-18** Every state transition is history-appended with actor+timestamp+reason where humans act; invalid transitions are rejected server-side with the current state returned.
+- **BR-18** Every state transition is history-appended with actor (human or `System` for automatic evaluation)+timestamp+reason; invalid transitions are rejected server-side with the current state returned.
 
 **Status vocabularies (single source; SDD reuses verbatim)**
-- Verification: `Pending | Verified | Rejected | Requires Review` (+ account `Active|Suspended` orthogonal).
+- Verification: `Verified | Requires Review` (written by automatic evaluation FR-ONB-005; `Pending|Rejected` legacy DB enum values only) (+ account `Active|Suspended` orthogonal).
 - Procurement Request: `Draft | Open for Bids | Closed (Bidding Ended) | Awarded (Order Created) | Cancelled | Completed` (Completed when all its orders/request remainders terminally resolved).
 - Bidding Round: `Open | Closed | Superseded`. Supplier Bid: `Submitted | Withdrawn | Selected | Expired | Rejected (post-selection)`.
 - Order: `Pending Supplier Acceptance | Accepted | Rejected by Supplier | Expired (No Response) | Cancelled (by Retailer|Supplier) | Partially Received | Fully Received | Completed | Completed by Adjustment` (last two terminal; Completed = received+adjusted outstanding zero and payable settled-or-outstanding-tracked — payment state remains separate per BR consistency rule 10 in SDD).
@@ -810,7 +819,7 @@ Each UC: **Actors · Preconditions · Main flow · Alternate/Exception flows**. 
 
 ## 15. Data-requirements summary (detail in SDD §8–9)
 
-System of record entities: User, RetailerProfile, SupplierProfile, Shop, BusinessVerification, ShopMembership, Product (canonical), ProductVariant/SKU, ProductAlias, ProductImage, ShopVariant (retailer selling price/threshold/location binding), Inventory (projection), InventoryMovement, InventoryAdjustment(= movement subtype; reconciliation session), ShelfLocation (history), VoiceSaleDraft(+Item), OcrReviewBatch(+Line), ProcurementRequest(+Item), BiddingRound, SupplierBid(+Item), Order(+Item+StatusHistory), Delivery(+Item), DeliveryReceipt(+Item), DeliveryDiscrepancy(+Response/Resolution), PaymentTransaction, PaymentAcknowledgement(via status+actor fields/history), PayableAdjustment, Review(+Version), ReviewReport, Notification, AuditEvent, IdempotencyKey store. Requirement: every FR's stored facts above must be representable without loss; derived values (stock, outstanding qty/balance, payable-current, ratings aggregates) are computed from sources and never the sole copy. Full PK/FK/index/constraint design: SDD §8.
+System of record entities: User, RetailerProfile, SupplierProfile, Shop, BusinessVerification (incl. `verification_method`, `flag_reasons[]`), GstinRegistry (GSTIN lookup cache/test seed, FR-ONB-009), ShopMembership, Product (canonical), ProductVariant/SKU, ProductAlias, ProductImage, ShopVariant (retailer selling price/threshold/location binding), Inventory (projection), InventoryMovement, InventoryAdjustment(= movement subtype; reconciliation session), ShelfLocation (history), VoiceSaleDraft(+Item), OcrReviewBatch(+Line), ProcurementRequest(+Item), BiddingRound, SupplierBid(+Item), Order(+Item+StatusHistory), Delivery(+Item), DeliveryReceipt(+Item), DeliveryDiscrepancy(+Response/Resolution), PaymentTransaction, PaymentAcknowledgement(via status+actor fields/history), PayableAdjustment, Review(+Version), ReviewReport, Notification, AuditEvent, IdempotencyKey store. Requirement: every FR's stored facts above must be representable without loss; derived values (stock, outstanding qty/balance, payable-current, ratings aggregates) are computed from sources and never the sole copy. Full PK/FK/index/constraint design: SDD §8.
 
 ## 16. External interface requirements
 
@@ -818,18 +827,19 @@ System of record entities: User, RetailerProfile, SupplierProfile, Shop, Busines
 |---|---|
 | Mobile app ↔ API | HTTPS REST/JSON (SDD §9 recommends; contract = SDD API catalogue). All mutations carry idempotency keys; all lists paginated; errors structured `{code,message,currentState?}`. |
 | OTP provider | Send/verify OTP; expiry/attempt limits server-enforced; provider failure degrades to retry guidance, never bypass (OD-02). |
+| GSTIN verification (production, FR-ONB-009) | Live GSTIN status/legal-name/trade-name lookup via GSTN through a licensed GSP port; results cached in `gstin_registry`. Test-seed registry until procured; provider outage flags, never verifies. |
 | STT engine | Streaming/batch Tamil+English (engine TBD by spike OD-03); confidence+alternatives returned; timeout → draft-for-review, never auto-commit. |
 | OCR engine | Handwritten Tamil/English lines + quantities; line-level confidence + crops; engine TBD (OD-04); manual path always available. |
 | Maps/geolocation | Device location + address geocoding; manual fallback mandatory (FR-SHR-002); precise location shared order-scoped only. |
 | Push/SMS | Push via platform service; SMS only for OTP/critical verification (cost-gated, OD-02); inbox is record (FR-NOT-002). |
 | Object storage | Shop/register/product/discrepancy photos with signed, expiring access URLs; moderation before canonical display. |
-| Admin console | Web (or API-only MVP + minimal queue UI — decision Tasks T-01x); same authorization/audit rules. |
+| Ops console | Local demo web shell, **no login** (unauthenticated; demo state only). Production authorization model for ops actions is OD-28 — do not deploy publicly until decided. Server-side gates (suspension, verification, moderation states) apply regardless of console clicks. |
 | Payment gateway | **None in MVP.** UPI reference is free-text record only; no claim of verification. Future integration = new SRS revision. |
-| AWS platform (v1.1) | Cognito (identity), API Gateway + WAF (edge), Lambda (logic), Aurora Serverless v2 PostgreSQL (record), S3+KMS (documents), Textract/Transcribe (AI ports, language-gated OD-23/24), Bedrock (optional assist OD-25), EventBridge/SQS/SFN (events/workflows), SNS (fan-out), Location Service (geocode), CloudWatch/X-Ray (ops), Secrets Manager/IAM (security), CDK (IaC), Amplify (admin hosting/client config). Full contracts: SDD §28–30, `AWS_UTILIZATION_MATRIX.md`. All AWS calls server-side only; clients hold Cognito tokens + presigned S3 URLs, never AWS keys. |
+| AWS platform (v1.1/v1.2) | Cognito **Business pool only** (identity + EUM SMS direct OTP; no Admin pool), API Gateway + WAF (edge), Lambda (logic incl. automatic verification), Aurora Serverless v2 PostgreSQL (record), S3+KMS (documents), Textract/Transcribe (AI ports, language-gated OD-23/24), Bedrock (optional assist OD-25), EventBridge/SQS/SFN (events/workflows), SNS (fan-out), Location Service (geocode), CloudWatch/X-Ray (ops), Secrets Manager/IAM (security), CDK (IaC), Amplify (ops-console demo hosting only, no auth). Full contracts: SDD §28–30, `AWS_UTILIZATION_MATRIX.md`. All AWS calls server-side only; clients hold Cognito tokens + presigned S3 URLs, never AWS keys. |
 
 ## 17. Security and privacy requirements
 
-RBAC matrix (summary; enforcement detail SDD §10/§24): RetailerOwner (full shop), Staff (permission-scoped subset; no payments by default), Supplier (own bids/orders/payments), DeliveryPersonnel (order-scoped delivery only, FR-DEL-002), Administrator (verification/catalogue/moderation; payments read-only for dispute handling, audited). Rules: shop-level isolation on every query; order-scoped location (FR-SHR-001); payment parties-only (FR-PAY-008); documents/photos private-by-default with logged access; OTP/token security (NFR-SEC-01); explicit mic/location consent (FR-SHR-002); input validation on money/quantities (integers/paise, no negative payments, qty bounds); audit-logged admin/payment/inventory corrections. Data-retention/deletion (photos, location, audio retention — default: audio discarded after draft resolution unless OD-21 decides otherwise) must be set pre-launch.
+RBAC matrix (summary; enforcement detail SDD §10/§24): RetailerOwner (full shop), Staff (permission-scoped subset; no payments by default), Supplier (own bids/orders/payments), DeliveryPersonnel (order-scoped delivery only, FR-DEL-002). **There is no Administrator principal** (v1.2): verification is automatic (System actor), and the ops console is unauthenticated demo tooling, never a production authorization boundary (OD-28). Rules: shop-level isolation on every query (retailer/supplier ownership + membership resolved server-side from Cognito `sub` → Aurora, never from client claims); verification-status and suspension gates on every transact endpoint (BR-12); order-scoped location (FR-SHR-001); payment parties-only (FR-PAY-008); documents/photos private-by-default with logged access; OTP/token security (NFR-SEC-01); explicit mic/location consent (FR-SHR-002); input validation on money/quantities (integers/paise, no negative payments, qty bounds); audit-logged payment/inventory/system-evaluation corrections. Data-retention/deletion (photos, location, audio retention — default: audio discarded after draft resolution unless OD-21 decides otherwise) must be set pre-launch.
 
 ## 18. Validation, error-handling and acceptance approach
 
@@ -837,8 +847,8 @@ RBAC matrix (summary; enforcement detail SDD §10/§24): RetailerOwner (full sho
 
 ## 19. MVP scope, staged scope and traceability
 
-**MVP (coherent end-to-end demo):** FR-ONB-001…005,008; FR-CAT-001…006 (seed catalogue); FR-INV-001…003,005,007,008,010; FR-VOI-001…006,008 (validated-language scope per OD-03; manual fallback); FR-LOW-001…004; FR-DIS-001/002; FR-BID-001…008,010; FR-ORD-001…008; FR-DEL-001,003…009; FR-PAY-001…006,008; FR-REV-001…004; FR-LOC-001…003 (+INV-004); FR-SHR-001/002; FR-NOT-001…004 (inbox+push best-effort); FR-ADM-001…003,005 (minimal); FR-XCU-001…004; FR-AWS-001…012 core subset (Cognito, API GW/Lambda, Aurora, S3, EventBridge/SQS/SFN, SNS, CloudWatch/X-Ray/IAM/KMS/Secrets/CDK; Textract/Transcribe language-gated per OD-23/24, Bedrock flag-off per OD-25).
-**Staged (designed-for, later):** advanced handwriting OCR quality (INV-002/006 full-auto-assist), robust multilingual voice + FR-LOC-005, multi-supplier split UX polish (BID-007 follow-up tooling), advanced composite reputation + FR-REV-005/006 polish, structured dispute mediation amounts (DEL-007 full), demand forecasting (LOW-005 forecast form), automated GST verification, analytics/reporting beyond statements, PDF export, payment-gateway integration, delivery-personnel accounts (DEL-002), pharmacy enablement (post-BR-15 validation). Rationale per item is dependency/complexity/value in Tasks §15 — staging never removes the concept, only its activation order.
+**MVP (coherent end-to-end demo):** FR-ONB-001…005,008 (+009 port contracts/test-seed mode); FR-CAT-001…006 (seed catalogue); FR-INV-001…003,005,007,008,010; FR-VOI-001…006,008 (validated-language scope per OD-03; manual fallback); FR-LOW-001…004; FR-DIS-001/002; FR-BID-001…008,010; FR-ORD-001…008; FR-DEL-001,003…009; FR-PAY-001…006,008; FR-REV-001…004; FR-LOC-001…003 (+INV-004); FR-SHR-001/002; FR-NOT-001…004 (inbox+push best-effort); FR-ADM-001…003,005 (ops-console demo equivalents, minimal; no admin login); FR-XCU-001…004; FR-AWS-001…012 core subset (Cognito, API GW/Lambda, Aurora, S3, EventBridge/SQS/SFN, SNS, CloudWatch/X-Ray/IAM/KMS/Secrets/CDK; Textract/Transcribe language-gated per OD-23/24, Bedrock flag-off per OD-25).
+**Staged (designed-for, later):** advanced handwriting OCR quality (INV-002/006 full-auto-assist), robust multilingual voice + FR-LOC-005, multi-supplier split UX polish (BID-007 follow-up tooling), advanced composite reputation + FR-REV-005/006 polish, structured dispute mediation amounts (DEL-007 full), demand forecasting (LOW-005 forecast form), production GSTN/GSP GSTIN verification + photo machine checks (FR-ONB-009; test registry in MVP), analytics/reporting beyond statements, PDF export, payment-gateway integration, delivery-personnel accounts (DEL-002), pharmacy enablement (post-BR-15 validation). Rationale per item is dependency/complexity/value in Tasks §15 — staging never removes the concept, only its activation order.
 **Pharmacy:** category selectable at onboarding, but catalogue/transactions for regulated products stay gated until OD-06 completes a regulatory requirements addendum (licence verification, product schedules, prescription handling, storage/expiry, restricted-sale rules). MVP pilot recommendation: grocery-first.
 
 **Traceability matrix (pain → FR → SDD → Tasks → Test).** SDD section refs are to `SYSTEM_DESIGN.md`; test IDs defined in `IMPLEMENTATION_TASKS.md` §17.
@@ -869,7 +879,7 @@ Release MVP only when: (1) UC-01…UC-07 pass end-to-end on pilot-like data incl
 | OD-04 | OCR handwriting quality bar? | MVP: per-line review of all lines; spike measures | INV-002/006 effort |
 | OD-05 | Seed catalogue size/categories for pilot? | ~200–500 festive grocery SKUs, admin-curated + alias seed | Demo credibility |
 | OD-06 | Pharmacy regulatory requirements? | Gated (BR-15); grocery-first pilot | **Legal** — do not enable blindly |
-| OD-07 | GSTIN verification mechanism available? | Manual/admin review; format check only | ONB-003/005 effort |
+| OD-07 | GSTIN verification mechanism available? | **Resolved (v1.2):** automatic registry lookup — TEST_SEED registry in dev/test (migration 0002); production via GSTN through a licensed GSP port (FR-ONB-009, procurement pending) | ONB-003/005/009 effort |
 | OD-08 | Delivery-personnel accounts in MVP? | Supplier-proxy updates; same data model | DEL-002 scope |
 | OD-09 | Negative-stock policy + voice-draft expiry? | Warn+allow-with-flag; draft expiry configurable (SDD §11) | INV/VOI behaviour |
 | OD-10 | History maturity for insights? | Factual rates only, labelled windows | LOW-005 |
@@ -889,7 +899,8 @@ Release MVP only when: (1) UC-01…UC-07 pass end-to-end on pilot-like data incl
 | OD-24 | Textract language/handwriting coverage for pilot documents? | English printed → Textract; Tamil handwriting → alt-OCR/human route (FR-AWS-003) | INV-002/006 effort |
 | OD-25 | Enable Bedrock assist in MVP? | Built behind flag, OFF until privacy+cost review | FR-AWS-005 |
 | OD-26 | Pilot AWS budget envelope + Free Tier eligibility? | Budgets alarms on; measure staging month-1, then set envelope | NFR-AWS-02 |
-| OD-27 | Amplify scope (admin hosting only vs client libs)? | Admin console hosting + auth/storage client config; mobile native networking stays direct-to-API-GW | T-AWS-07 |
+| OD-27 | Amplify scope (admin hosting only vs client libs)? | Ops-console demo hosting only, **no auth config** (Admin login removed v1.2); mobile native networking stays direct-to-API-GW | T-AWS-07 |
+| OD-28 | Production authorization model for ops actions (suspend, catalogue/review moderation, platform config) now that Admin login is removed? | **Undecided — ops tooling stays local demo only; do not deploy publicly** until decided (options: reinstated staff IdP/pool, break-glass runbook-only actions, or drop live ops actions) | FR-ADM-*, NFR-AWS-05, T-AWS-07/13 |
 
 *End of SRS. Next: `SYSTEM_DESIGN.md` explains how each requirement above is implemented; `IMPLEMENTATION_TASKS.md` sequences the build.*
 

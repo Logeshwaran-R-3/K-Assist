@@ -1,0 +1,40 @@
+netsim I 12-18 18:43:04.680 netsimd.rs:525 - netsim startup
+netsim I 12-18 18:43:04.684 netsimd.rs:535 - Artifacts: "C:\\Users\\acer\\AppData\\Local\\Temp\\netsimd"
+netsim I 12-18 18:43:04.685 netsimd.rs:537 - Args {
+    fd_startup_str: None,
+    connector_instance: None,
+    instance: None,
+    logtostderr: false,
+    dev: false,
+    no_cli_ui: true,
+    no_web_ui: false,
+    http_proxy: None,
+    no_shutdown: false,
+    idle_shutdown_timeout: None,
+    startup_timeout: None,
+    pcap: false,
+    disable_address_reuse: false,
+    verbose: false,
+    version: false,
+    grpc_port: None,
+    http_port: None,
+    hci_port: None,
+    tcp_port: None,
+    ws_port: None,
+    host_dns: Some(
+        "10.25.27.133,2409:40f4:4102:d485::a5",
+    ),
+    forward_host_mdns: false,
+    test_beacons: false,
+    no_test_beacons: false,
+    slirp_native: false,
+    no_slirp_native: false,
+    wifi: WifiConfig {
+        wifi_ssid: None,
+        wifi_password: None,
+        wifi_channel: None,
+        wifi_beacon_interval: None,
+        wifi_mode: None,
+    },
+}
+netsim I 12-18 18:43:04.686 netsimd.rs:555 - Netsim Version: 1.0.29+P143620227, OS: windows, Arch: x86_64

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">K-Assist</string>
+    <string name="title_activity_main">K-Assist</string>
+    <string name="package_name">io.kassist.app</string>
+    <string name="custom_url_scheme">io.kassist.app</string>
+</resources>

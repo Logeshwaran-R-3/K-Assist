@@ -1,0 +1,152 @@
+import * as cdk from 'aws-cdk-lib';
+import * as cognito from 'aws-cdk-lib/aws-cognito';
+import * as iam from 'aws-cdk-lib/aws-iam';
+import { Construct } from 'constructs';
+
+// IdentityStack (SDD D-AUTH-01 / FR-AWS-001, T-AWS-03): Cognito pools for OTP identity.
+// Business verification (GSTIN/shop) is NOT Cognito — it stays a Lambda/Admin
+// workflow. Cognito proves mobile-number control only (BR-11); group/attribute
+// claims are coarse hints — Lambda re-checks Aurora memberships on every call.
+// Business SMS goes direct via AWS End User Messaging SMS (EumsSms, L1 escape
+// hatch below; the L2 UserPool only models the legacy SNS path). The India
+// origination identity ARN and DLT Entity/Template IDs are deploy-time
+// CloudFormation parameters with no defaults — they come from TRAI DLT +
+// EUM SMS Sender ID registration (see infra/docs/cognito-client-config.md)
+// and are never fabricated here. There is no Admin pool/login any more:
+// the only Cognito pool is Business (mobile OTP); shop verification is
+// automatic (GSTIN test registry / photo+name+location — see
+// services/api/src/verification.mjs), and the ops console is an
+// unauthenticated local demo shell.
+export class KassistIdentityStack extends cdk.Stack {
+  public readonly businessPool: cognito.UserPool;
+  public readonly businessEumsSmsRole: iam.Role;
+  public readonly businessMobileClient: cognito.UserPoolClient;
+  public readonly retailerGroup: cognito.UserPoolGroup;
+  public readonly supplierGroup: cognito.UserPoolGroup;
+  public readonly staffGroup: cognito.UserPoolGroup;
+
+  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+    super(scope, id, props);
+
+    this.businessPool = new cognito.UserPool(this, 'BusinessPool', {
+      userPoolName: 'kassist-business',
+      selfSignUpEnabled: true,
+      signInAliases: { phone: true },
+      mfa: cognito.Mfa.OPTIONAL,
+      mfaSecondFactor: { sms: true, otp: false },
+      // Suppress the L2-generated legacy SNS smsRole; SmsConfiguration is set
+      // via the CfnUserPool escape hatch below (EumsSms direct path).
+      enableSmsRole: false,
+      passwordPolicy: { minLength: 8, requireSymbols: false },
+      accountRecovery: cognito.AccountRecovery.PHONE_AND_EMAIL,
+      autoVerify: { phone: true },
+      deletionProtection: true,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+      customAttributes: {
+        account_type: new cognito.StringAttribute({ mutable: true, minLen: 1, maxLen: 16 }),
+        primary_shop_id: new cognito.StringAttribute({ mutable: true, maxLen: 64 }),
+      },
+    });
+
+    // Mobile client: passwordless phone OTP via choice-based auth (SIGNIN_WITH_OTP
+    // preference chosen client-side; SRP kept for password fallback flows).
+    this.businessMobileClient = this.businessPool.addClient('BusinessMobileClient', {
+      userPoolClientName: 'kassist-business-mobile',
+      authFlows: { user: true, userSrp: true },
+      oAuth: { flows: { authorizationCodeGrant: false, implicitCodeGrant: false } },
+      accessTokenValidity: cdk.Duration.minutes(60),
+      idTokenValidity: cdk.Duration.minutes(60),
+      refreshTokenValidity: cdk.Duration.days(30),
+    });
+
+    this.retailerGroup = new cognito.UserPoolGroup(this, 'RetailerGroup', {
+      userPool: this.businessPool, groupName: 'retailers', precedence: 10,
+      description: 'Retailer (shopkeeper) accounts — coarse hint only; Aurora memberships authorise',
+    });
+    this.supplierGroup = new cognito.UserPoolGroup(this, 'SupplierGroup', {
+      userPool: this.businessPool, groupName: 'suppliers', precedence: 20,
+      description: 'Supplier/wholesaler accounts — coarse hint only',
+    });
+    this.staffGroup = new cognito.UserPoolGroup(this, 'StaffGroup', {
+      userPool: this.businessPool, groupName: 'staff', precedence: 30,
+      description: 'Store staff accounts — shop permissions live in Aurora shop_memberships',
+    });
+
+    // --- Business SMS: AWS End User Messaging SMS direct (T-AWS-03 revision) ---
+    // Values come from TRAI DLT + EUM SMS Sender ID registration and are
+    // supplied as stack parameters at deploy time. No defaults: inventing an
+    // Entity ID, Template ID or Sender ID ARN here would silently break (or
+    // misroute) Indian OTP delivery.
+    const eumsOriginationIdentityArn = new cdk.CfnParameter(this, 'EumsOriginationIdentityArn', {
+      type: 'String',
+      description: 'ARN of the registered AWS End User Messaging SMS origination identity for India (DLT-registered Sender ID, arn:<partition>:sms-voice:<region>:<account>:sender-id/<senderId>/IN) in this stack Region. From the EUM SMS Sender ID registration after TRAI DLT registration — never invent a value.',
+    });
+    const eumsInEntityId = new cdk.CfnParameter(this, 'EumsInEntityId', {
+      type: 'String',
+      description: 'India DLT principal entity (PE) ID from TRAI DLT portal registration for this organisation. Required for SMS to recipients in India on local routes.',
+    });
+    const eumsInTemplateId = new cdk.CfnParameter(this, 'EumsInTemplateId', {
+      type: 'String',
+      description: 'India DLT template ID from TRAI DLT portal registration. Cognito message bodies must match the registered template exactly (case-sensitive) or carriers reject the SMS.',
+    });
+
+    const stage = this.node.tryGetContext('stage') ?? 'dev';
+    const businessEumsSmsRoleName = `kassist-business-eums-sms-${stage}`;
+    const businessEumsExternalId = cdk.Names.uniqueId(this.businessPool);
+
+    // Dedicated role Cognito assumes to call sms-voice:SendTextMessage.
+    // Trust is pinned to this account, this exact pool ARN, and the ExternalId
+    // (confused-deputy protection on both). Permission is scoped to the one
+    // registered origination identity supplied above — never "*".
+    this.businessEumsSmsRole = new iam.Role(this, 'BusinessEumsSmsRole', {
+      roleName: businessEumsSmsRoleName,
+      description: 'Assumed by Amazon Cognito (Business pool) to send SMS via AWS End User Messaging SMS direct. Scoped to the registered India origination identity.',
+      assumedBy: new iam.ServicePrincipal('cognito-idp.amazonaws.com', {
+        conditions: {
+          StringEquals: {
+            'sts:ExternalId': businessEumsExternalId,
+            'aws:SourceAccount': this.account,
+          },
+          ArnLike: {
+            'aws:SourceArn': this.businessPool.userPoolArn,
+          },
+        },
+      }),
+      inlinePolicies: {
+        'eums-send-text-message': new iam.PolicyDocument({
+          statements: [
+            new iam.PolicyStatement({
+              actions: ['sms-voice:SendTextMessage'],
+              resources: [eumsOriginationIdentityArn.valueAsString],
+            }),
+          ],
+        }),
+      },
+    });
+
+    // L1 escape hatch: the L2 UserPool construct only models the legacy SNS
+    // SmsConfiguration (SnsCallerArn). Set EumsSms on the CfnUserPool instead;
+    // the two configurations are mutually exclusive in Cognito.
+    // CallerArn is built from the role's fixed name rather than a GetAtt on
+    // the role: the role trust already references the pool ARN, so a GetAtt
+    // back from the pool would create a CloudFormation dependency cycle.
+    const businessPoolCfn = this.businessPool.node.defaultChild as cognito.CfnUserPool;
+    businessPoolCfn.smsConfiguration = {
+      eumsSms: {
+        callerArn: this.formatArn({
+          service: 'iam', resource: 'role', resourceName: businessEumsSmsRoleName, region: '',
+        }),
+        externalId: businessEumsExternalId,
+        originationIdentity: eumsOriginationIdentityArn.valueAsString,
+        inEntityId: eumsInEntityId.valueAsString,
+        inTemplateId: eumsInTemplateId.valueAsString,
+        region: this.region,
+      },
+    };
+
+    new cdk.CfnOutput(this, 'BusinessUserPoolId', { value: this.businessPool.userPoolId });
+    new cdk.CfnOutput(this, 'BusinessUserPoolArn', { value: this.businessPool.userPoolArn });
+    new cdk.CfnOutput(this, 'BusinessEumsSmsRoleArn', { value: this.businessEumsSmsRole.roleArn });
+    new cdk.CfnOutput(this, 'BusinessMobileClientId', { value: this.businessMobileClient.userPoolClientId });
+  }
+}

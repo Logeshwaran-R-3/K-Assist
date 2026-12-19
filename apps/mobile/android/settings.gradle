@@ -1,0 +1,10 @@
+// Capacitor 9 plugins compile with a Java 21 toolchain. Auto-provision JDK 21
+// when the local JDK is newer (e.g. Android Studio's bundled JBR 25), instead
+// of requiring a second machine-wide install. See docs/ANDROID_BUILD.md.
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+include ':app'
+
+apply from: 'capacitor.settings.gradle'

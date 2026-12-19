@@ -3,7 +3,25 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Mobile shell logic (T-013): en/ta i18n, offline draft store, sync queue. Native framework binding (OD-01: Flutter vs React Native) plugs into these modules — logic is framework-free and tested here.",
+  "description": "K-Assist retailer app: framework-free shell logic (T-013) + Capacitor Android app (android/). The web UI in public/ is reused as-is inside the WebView; native features are progressively enhanced via native-bridge.js.",
   "main": "src/index.mjs",
-  "scripts": { "test": "node --test test" }
+  "scripts": {
+    "test": "node --test test",
+    "serve": "node src/serve.mjs",
+    "android:sync": "node scripts/android-sync.mjs",
+    "android:build:debug": "node scripts/build-android.mjs",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/camera": "^9.0.1",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/network": "^9.0.0",
+    "@capacitor/push-notifications": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
 }

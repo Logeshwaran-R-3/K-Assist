@@ -1,0 +1,24 @@
+{
+  "name": "kassist-infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "K-Assist AWS CDK infrastructure (serverless-first, SDD §25/§29). Separate from root workspaces (apps/*, services/*) so app CI stays zero-dependency.",
+  "bin": { "kassist": "bin/app.ts" },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "synth": "cdk synth",
+    "test": "ts-node --transpile-only test/identity-stack.test.ts && ts-node --transpile-only test/data-stack.test.ts && ts-node --transpile-only test/compute-stack.test.ts && ts-node --transpile-only test/events-stack.test.ts && ts-node --transpile-only test/ai-stack.test.ts && ts-node --transpile-only test/workflows-stack.test.ts && ts-node --transpile-only test/observability-stack.test.ts && ts-node --transpile-only test/iam-audit.test.ts && node --test test/presign.test.mjs && node --test test/publisher.test.mjs && node --test test/ai-logic.test.mjs",
+    "ls": "cdk ls"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "aws-cdk": "^2.160.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.160.0",
+    "constructs": "^10.0.0"
+  }
+}

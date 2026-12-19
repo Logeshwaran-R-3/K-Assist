@@ -4,9 +4,9 @@
 | Field | Value |
 |---|---|
 | Document ID | KASSIST-SDD-001 |
-| Version | 1.0 |
-| Implements | `SRS.md` KASSIST-SRS-001 v1.1 (FR-ONB…FR-XCU + FR-AWS-001…012, BR/NFR/OD IDs normative) |
-| Revision | v1.1 AWS-centric: AWS is the execution backbone (serverless-first, event-driven). v1.0 module logic, schema (§8), state machines (§16) and consistency rules (§5) are preserved; deployment units changed from containers to API Gateway + Lambda, PostgreSQL → Aurora Serverless v2, DB queue → SQS/EventBridge/Step Functions. See `AWS_UTILIZATION_MATRIX.md` |
+| Version | 1.2 |
+| Implements | `SRS.md` KASSIST-SRS-001 v1.2 (FR-ONB…FR-XCU + FR-AWS-001…012, BR/NFR/OD IDs normative; FR-ONB-009 added) |
+| Revision | v1.2 (T-AWS-03 revision): Admin login/Cognito Admin pool removed — single Business pool (mobile OTP, EUM SMS direct); shop verification automatic (GSTIN registry / photo+name+location, flagged otherwise — §7 S1, §8.1, §10). v1.1 AWS-centric: AWS is the execution backbone (serverless-first, event-driven). v1.0 module logic, schema (§8), state machines (§16) and consistency rules (§5) are preserved; deployment units changed from containers to API Gateway + Lambda, PostgreSQL → Aurora Serverless v2, DB queue → SQS/EventBridge/Step Functions. See `AWS_UTILIZATION_MATRIX.md` |
 | Next | `IMPLEMENTATION_TASKS.md` builds this design in dependency order (§19 AWS tasks T-AWS-*) |
 
 > **Reading rule.** SRS = *what*. This SDD = *how*, within the same module names, entities, statuses (SRS §14) and consistency rules (§5 below). Anything marked *Recommendation* needs a recorded decision before it becomes binding; everything else traces to an SRS FR/BR.
@@ -20,7 +20,7 @@ K-Assist is a **mobile-first, AWS-native serverless system**: API Gateway + Lamb
 ```text
 Retailer/Staff app ─┐  Cognito JWT     ┌────────────────────────────────────────────┐
 Supplier app ───────┼─────────────────►│ API Gateway (+WAF, throttling)             │
-Admin (Amplify) ────┘                  │   └─► Lambda per module (inventory, bids,  │
+Ops console (demo) ─┘                  │   └─► Lambda per module (inventory, bids,  │
                                        │       orders, payments, resolver, notify…) │
  S3 presigned PUT ──► S3 buckets ─┐    └──────┬──────────────┬──────────────┬───────┘
  (photos/register/audio)          │           │              │              │
@@ -46,7 +46,7 @@ Alternatives rejected for MVP: containers/ECS-Fargate monolith (always-on cost, 
 ```text
  Retailer ─► Mobile app ─┐
  Supplier ─► Mobile app ─┤  Cognito JWT          ┌──────────────────────────────┐
- Admin ────► Amplify-hosted admin console ──────►│ AWS (ap-south-1, OD-22)      │
+ Ops console (local demo, no login) ────► (demo state only; no AWS admin API) │ AWS (ap-south-1, OD-22)      │
                                                  │ API GW+WAF → Lambda modules  │
                                                  │ Aurora Serverless v2 · S3+KMS│
                                                  │ EventBridge · SQS+DLQ · SFN  │
@@ -55,18 +55,18 @@ Alternatives rejected for MVP: containers/ECS-Fargate monolith (always-on cost, 
                                   Cognito/SMS ◄───────┘       │       └───────► SNS → devices
                                   Location Svc ◄──────────────┤  Textract/Transcribe (jobs)
                                   Bedrock (opt-in flag) ◄─────┘  Alt-OCR port (Tamil handwriting)
- GST verification: external/manual only (OD-07) — Cognito never verifies GSTIN (FR-AWS-001)
+ GST verification: automatic registry lookup (TEST_SEED in dev; GSTN-via-GSP port in production, FR-ONB-009/OD-07) — Cognito never verifies GSTIN (FR-AWS-001)
  Payment gateway: NONE in MVP (SRS §16) — AWS records settlements, never verifies cash (BR-16)
 ```
 
-External systems are AWS-managed ports with adapters; no port's failure may corrupt the Aurora ledger core (fallbacks: manual entry, inbox-as-record, admin-manual verification, hybrid on-device voice drafts).
+External systems are AWS-managed ports with adapters; no port's failure may corrupt the Aurora ledger core (fallbacks: manual entry, inbox-as-record, flagged-for-correction resubmission for verification, hybrid on-device voice drafts).
 
 ## 4. Container/component diagram
 
 | Container | Responsibility | Talks to |
 |---|---|---|
 | Mobile apps (Retailer/Staff, Supplier) | Onboarding UI, push-to-talk capture, camera capture, offline draft store + sync queue, inbox display. Talks only to Cognito + API Gateway + presigned S3 PUTs (never AWS keys) | Cognito, API GW, S3 |
-| Admin console (Amplify Hosting) | Verification/catalogue/moderation/config queues (OD-27) | API GW (Admin pool) |
+| Ops console (local demo; optional Amplify static hosting) | Flagged-verification visibility + catalogue/moderation/config queue demos (OD-27). **No login, no Admin API authorizer**; demo/local state only — never a production principal (OD-28) | Local demo state only |
 | API Gateway (+WAF, usage plans/throttle) | REST endpoints (§9), Cognito authorizers, request validation, CORS | Lambda |
 | Lambda functions (per SRS module §6) | All transactional logic; shared layers: authz gate, idempotency, Aurora tx helper, outbox publisher | Aurora, S3, EventBridge, SQS, SFN, SNS, Textract/Transcribe/Bedrock/Location SDKs |
 | Async consumers (Lambda on SQS/SFN) | STT/OCR jobs, push dispatch, deadline sweeps, low-stock sweep, replay checks, reputation aggregates | Aurora, S3, SNS/push |
@@ -118,7 +118,9 @@ Cross-module calls go through owning-module Lambda services (shared layers only 
 
 ## 7. Sequence & data-flow diagrams (AWS service-to-service, textual; render as Mermaid at kickoff)
 
-**S1 Authentication/onboarding (FR-AWS-001):** App → Cognito (OTP sign-in) → JWT → API GW (Cognito authorizer + WAF) → Lambda `Onboarding` (Aurora: User/Shop/Verification `Pending`; S3 presign for shop photo) → EventBridge `verification.submitted` → SNS/Admin queue. Admin verifies via Amplify console → Lambda updates verification history → EventBridge `verification.decided` → SNS+inbox. Cognito success never sets `Verified` (BR-11).
+**S1 Authentication/onboarding (FR-AWS-001, FR-ONB-005):** App → Cognito Business pool (mobile OTP via EUM SMS direct; **no Admin pool**) → JWT → API GW (single Business Cognito authorizer + WAF) → Lambda `Onboarding` (Aurora: User/Shop from membership; S3 presign for shop photo) → Lambda `Verification` evaluates automatically in the same submission tx: GSTIN → `gstin_registry` lookup (TEST_SEED dev / GSTN-GSP port production, FR-ONB-009); no GSTIN → photo+name+location completeness (production adds board-OCR/geocode/duplicate checks on the same inputs) → writes `business_verifications(status Verified|Requires Review, verification_method, flag_reasons[])` + history (actor `System`) → EventBridge `verification.evaluated` → applicant inbox (+SNS hint). Flagged shops correct + resubmit (re-evaluation appends history). Cognito success never sets `Verified` (BR-11); only the verification evaluation does. There is no admin queue step and no human decision in this flow.
+
+**Production verification ports (FR-ONB-009; tasks T-024/T-025):** `GstinVerificationPort.lookup(gstin) → {status[Active|Cancelled|NotFound], legalName, tradeName, registrationDate, principalPlaceOfBusiness, source, fetchedAt}` — adapter is a licensed GSP over GSTN (direct GSTN API access is not available; provider KYC/procurement is lead-time work), caching into `gstin_registry` with TTL; the TEST_SEED registry is the fake adapter for dev/CI. `ShopPhotoChecksPort.check({photoRef, enteredName, enteredLocation}) → {boardName?, nameMatch, gpsDistanceM?, duplicateOfShopId?, imageUsable}` — adapters: presigned-S3 scan (FR-AWS-002), Textract/alt-OCR board-name read (FR-AWS-003/004), geocode distance (FR-AWS-007), perceptual-hash duplicate index. Failure semantics for both ports: unavailable/timeout/mismatch → flagged `Requires Review` with reason codes (`gstin_provider_unavailable`, `shop_board_name_mismatch`, `location_mismatch`, `duplicate_shop_suspected`, `photo_unusable`) — never auto-`Verified`, never a bypass; resubmission retries. Credentials in Secrets Manager; lookup/photo-check volume capped under NFR-COST-01 budgets.
 
 **S2 Voice sale (UC-02, FR-AWS-004):** App push-to-talk → audio chunk → S3 `audio/` (presigned PUT) → S3 EventBridge → SQS `stt-jobs` → Lambda starts Transcribe job (`ta-IN`/`en-IN` per validated mode, OD-23) → completion event → Lambda parser+resolver (Aurora aliases, C-06; Bedrock assist only if flag on, FR-AWS-005) → `VoiceSaleDraft` → Retailer confirms → Lambda `SaleCommit` Aurora tx (movements+projection+low-stock edge) → EventBridge `inventory.sale_recorded`/`lowstock.entered` → SNS+inbox. Hybrid: app keeps local draft if offline; sync replays with idempotency key.
 
@@ -138,13 +140,14 @@ Cross-module calls go through owning-module Lambda services (shared layers only 
 
 ## 8. Database design (Amazon Aurora Serverless v2 PostgreSQL — Decision D-DB-01, §28)
 
-Relational store chosen because ledgers, state machines, FK integrity, joins (cards, statements, fulfilment facts) and multi-row ACID commits are the core risks; money as integer paise; quantities as integers in variant's base unit (pack-size conversions only via variant identity, never arithmetic across SKUs). All tables below live in Aurora (single system of record — no DynamoDB duplication in MVP, §28). All tables: `id uuid PK`, `created_at`, `updated_at`, `version int` (optimistic lock on mutable docs). Ledger/history tables are append-only (no updated_at mutation; corrections = new rows; DB grants revoke UPDATE/DELETE). Lambda connects via Aurora Data API *or* RDS Proxy + pinned-min-ACU (decision in T-AWS-04; Data API simplicity vs proxy pooling — either way transactions above are unchanged). Backup: automated snapshots + PITR (retention OD-18/26), restore-drill tested (T-170).
+Relational store chosen because ledgers, state machines, FK integrity, joins (cards, statements, fulfilment facts) and multi-row ACID commits are the core risks; money as integer paise; quantities as integers in variant's base unit (pack-size conversions only via variant identity, never arithmetic across SKUs). All tables below live in Aurora (single system of record — no DynamoDB duplication in MVP, §28). All tables: `id uuid PK`, `created_at`, `updated_at`, `version int` (optimistic lock on mutable docs). Ledger/history tables are append-only (no updated_at mutation; corrections = new rows; DB grants revoke UPDATE/DELETE). Lambda connects via Aurora Data API (**decided in T-AWS-04** for dev: HTTPS, no VPC-endpoint/NAT fixed cost; revisit RDS Proxy at the T-AWS-06 load spike — transactions above unchanged either way). Master credentials in Secrets Manager (generated secret); migrations via CI step for dev (Lambda one-shot deferred). Backup: automated snapshots + PITR (7-day retention implemented in CDK; OD-18/26 to confirm for prod), restore-drill tested (T-170).
 
 ### 8.1 Identity & shops
 - `users(id, mobile_e164 UQ, preferred_language, status[Active|Suspended], last_login_at)`
 - `retailer_profiles(id, user_id FK UQ, display_name)`, `supplier_profiles(id, user_id FK UQ, business_name, service_lat, service_lng, service_radius_m, availability_updated_at)` — one user may hold either/both profile kinds per OD-01 decision; account-type selection records primary type.
 - `shops(id, owner_user_id FK, retailer_profile_id FK?, supplier_profile_id FK?, name, category[Grocery|Pharmacy|Others], address_text, lat, lng, location_source[Device|Manual], status)` — a supplier's "shop" is its business premises; retailer shop carries delivery location.
-- `business_verifications(id, shop_id FK, gstin?, evidence_photo_refs[], shop_photo_ref, status[Pending|Verified|Rejected|Requires Review], reviewed_by, review_reason, submitted_at, reviewed_at)` — history via `verification_history` rows (from/to/actor/reason/time); current row mirrors tail. Pharmacy shops get `regulatory_gate=true` until OD-06 (BR-15).
+- `business_verifications(id, shop_id FK, gstin?, evidence_photo_refs[], shop_photo_ref, status[Pending|Verified|Rejected|Requires Review], verification_method[GSTIN_DB|PHOTO_NAME_LOCATION|REGULATORY_GATE], flag_reasons jsonb[], reviewed_by*, review_reason*, submitted_at, reviewed_at*)` (*legacy nullable columns retained for schema compatibility; automatic evaluation leaves them null and records actor=`System` in history) — history via `verification_history` rows (from/to/actor/reason/time); current row mirrors tail. Automatic evaluation writes only `Verified` or `Requires Review` (flagged). Pharmacy shops get `regulatory_gate=true` until OD-06 (BR-15).
+- `gstin_registry(gstin PK (format CHECK), legal_name, trade_name, status[Active|Cancelled], source[TEST_SEED|GSTN|GSP], fetched_at, created_at, updated_at, version)` (migration 0002) — GSTIN lookup cache: TEST_SEED rows in dev/test; production rows populated by the `GstinVerificationPort` (FR-ONB-009). PAN is never stored in plain text.
 - `shop_memberships(id, shop_id FK, user_id FK, role[Owner|Staff], permissions jsonb{stock_view, stock_edit, location_edit, payment_record}, status, UQ(shop_id,user_id) where active)`
 - `supplier_availability(id, supplier_profile_id FK, variant_id FK, typical_qty?, updated_at)` (FR-DIS-004; discovery hint only).
 
@@ -193,38 +196,38 @@ Relational store chosen because ledgers, state machines, FK integrity, joins (ca
 
 ## 9. API design (REST/JSON — Recommendation R-API-01)
 
-**AWS binding (D-API-01):** Amazon API Gateway REST/HTTP API in `ap-south-1`, Cognito JWT authorizer (separate authorizers: Business pool, Admin pool), WAF attached, stage throttling + per-client usage plans, request/response models for validation, CORS for Amplify admin origin. `/auth/otp/*` endpoints are replaced by direct Cognito SDK calls from the app (FR-AWS-001); API GW still fronts all business endpoints. Lambda proxy integration → per-module functions (§4). Base `/api/v1`, TLS, Bearer Cognito access token (≤60 min per Cognito config; refresh rotation device-bound); every mutation requires `Idempotency-Key` header; list endpoints cursor-paginated; errors `{error:{code,message_i18n_key,currentState?,candidates?}}`. Server time authoritative (BR-17): deadlines returned as ISO timestamps + `serverNow` hint on bidding/order views. Long ops (OCR/STT) return `202 + job/batch id` immediately; clients poll/SNS-inbox for completion.
+**AWS binding (D-API-01):** Amazon API Gateway REST/HTTP API in `ap-south-1`, single Cognito JWT authorizer (Business pool only — no Admin authorizer), WAF attached, stage throttling + per-client usage plans, request/response models for validation. `/auth/otp/*` endpoints are replaced by direct Cognito SDK calls from the app (FR-AWS-001); API GW still fronts all business endpoints. Lambda proxy integration → per-module functions (§4). Base `/api/v1`, TLS, Bearer Cognito access token (≤60 min per Cognito config; refresh rotation device-bound); every mutation requires `Idempotency-Key` header; list endpoints cursor-paginated; errors `{error:{code,message_i18n_key,currentState?,candidates?}}`. Server time authoritative (BR-17): deadlines returned as ISO timestamps + `serverNow` hint on bidding/order views. Long ops (OCR/STT) return `202 + job/batch id` immediately; clients poll/SNS-inbox for completion.
 
 | Area | Endpoints (selected, normative resource set) | FRs |
 |---|---|---|
-| Auth/onboarding | `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /onboarding/shops`, `POST /onboarding/shops/{id}/verification`, `GET /me`, `PATCH /me/profile`, `POST /shops/{id}/memberships` | ONB-001…008 |
-| Catalogue | `GET /products/search?q&lang`, `GET /variants/{id}`, `POST /catalogue/proposals`, `GET/POST /admin/catalogue/*` (aliases, images, moderation) | CAT-* |
+| Auth/onboarding | `POST /auth/otp/request`, `POST /auth/otp/verify` (Cognito-direct in app), `POST /onboarding/shops`, `POST /shops/verification` (automatic evaluation; shop-scoped when `shopId` supplied), `GET /me`, `PATCH /me/profile`, `POST /shops/{id}/memberships` | ONB-001…009 |
+| Catalogue | `GET /products/search?q&lang`, `GET /variants/{id}`, `POST /catalogue/proposals` (aliases/images/moderation via ops-console demo only in current model — production ops auth OD-28) | CAT-* |
 | Inventory | `GET /shops/{id}/inventory?flag=`, `GET /shops/{id}/inventory/{variantId}/movements?limit=5+cursor`, `POST /inventory/manual-init`, `POST /inventory/manual-purchase`, `POST /inventory/{movementId}/reverse`, `POST /reconciliations` | INV-* |
 | Voice/OCR | `POST /voice/drafts` (audio upload or streamed segments → job), `GET /voice/drafts/{id}`, `POST /voice/drafts/{id}/confirm`, `POST /ocr/batches`, `GET /ocr/batches/{id}`, `POST /ocr/batches/{id}/lines/{lineId}/confirm`, `POST /ocr/batches/{id}/confirm` | VOI-*, INV-002/006 |
 | Staff | `GET /shops/{id}/staff-search?q` (permission-filtered fields), `PUT /shops/{id}/variants/{vid}/location` | LOC-* |
 | Requests/bids | `POST /procurement-requests`, `POST /procurement-requests/{id}/publish`, `GET /supplier/requests?eligible=1`, `POST /requests/{id}/bids`, `GET /requests/{id}/bid-cards`, `POST /requests/{id}/rounds/{n}/select`, `POST /requests/{id}/rebid|cancel` | BID-*, DIS-* |
 | Orders/deliveries | `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/accept|reject|supplier-cancel|retailer-cancel`, `POST /orders/{id}/deliveries`, `POST /deliveries/{id}/receipts` (Full|Partial), `POST /orders/{id}/discrepancies`, `POST /discrepancies/{id}/respond|resolve|escalate`, `POST /orders/{id}/quantity-adjustments` | ORD-*, DEL-* |
 | Payments | `GET /orders/{id}/payable`, `POST /orders/{id}/payments`, `POST /payments/{id}/acknowledge|dispute`, `GET /counterparties/{id}/statement` | PAY-* |
-| Reviews/admin/notify | `POST /orders/{id}/reviews`, `GET /suppliers/{id}/reviews|fulfilment`, `POST /reviews/{id}/report`, `GET /admin/queues/*`, `POST /admin/*`, `GET /notifications`, `POST /notifications/{id}/read` | REV-*, ADM-*, NOT-* |
+| Reviews/notify | `POST /orders/{id}/reviews`, `GET /suppliers/{id}/reviews|fulfilment`, `POST /reviews/{id}/report`, `GET /notifications`, `POST /notifications/{id}/read` (no live `/admin/*` API in current model — ops console is local demo only, OD-28) | REV-*, ADM-* (demo), NOT-* |
 
 Photo upload flow: `POST /uploads/intents` → signed PUT to object storage → `POST .../complete` referencing storage_ref (virus/type-checked; moderation gate for catalogue images).
 
 ## 10. Authentication and authorization
 
-**AuthN (D-AUTH-01, FR-AWS-001):** Amazon Cognito User Pools (Business pool for Retailer/Supplier/Staff; separate Admin pool with MFA): phone-number sign-in with OTP via Cognito (SMS through verified sender/pool config; expiry/attempt/cooldown in pool + `admin_config`), access token ≤60 min + refresh rotation (device-bound). Cognito `sub` ↔ Aurora `users.cognito_sub` UQ; custom attributes (`account_type`) are advisory only. OTP success creates/authenticates `User` only (BR-11) — GSTIN/shop ownership verification is the separate Lambda/Admin workflow (§7 S1), never a Cognito claim. **AuthZ:** API GW authorizer validates JWT; Lambda `authorize()` then resolves principal (`Owner|Staff(permissions)|Supplier|DeliveryPersonnel(order-grant)|Admin`) from Aurora memberships → shop/order scope → state gates (BR-12 Verified, BR-15 pharmacy gate, suspension). Deny by default; cross-scope ID probing returns 403 with audit event (FR-ORD-008 AC). Cognito groups map 1:1 to coarse role (business/admin) and never substitute for membership checks. Authorization matrix (normative):
+**AuthN (D-AUTH-01, FR-AWS-001):** a single Amazon Cognito **Business** User Pool (Retailer/Supplier/Staff) — **there is no Admin pool/authorizer and no Admin principal**: phone-number sign-in with OTP via Cognito (SMS via EUM SMS direct with a dedicated scoped caller role; expiry/attempt/cooldown in pool + `admin_config`), access token ≤60 min + refresh rotation (device-bound). Cognito `sub` ↔ Aurora `users.cognito_sub` UQ; custom attributes (`account_type`) are advisory only. OTP success creates/authenticates `User` only (BR-11) — shop verification is the separate automatic Lambda evaluation (§7 S1/FR-ONB-005), never a Cognito claim. **AuthZ:** API GW authorizer validates the Business JWT; Lambda `authorize()` then resolves the principal (`Owner|Staff(permissions)|Supplier|DeliveryPersonnel(order-grant)` — no Admin) from Aurora `users` + `shop_memberships`, then enforces in order: (1) authenticated principal exists, (2) retailer/supplier ownership + shop/order scope (cross-scope ID probing → 403 + audit, FR-ORD-008 AC), (3) account not `Suspended`, (4) shop verification `Verified` for transact endpoints (BR-12; preparation endpoints allowed while flagged), (5) BR-15 pharmacy gate, (6) staff permission flags. Deny by default at every step. Cognito groups (`retailers|suppliers|staff`) are coarse hints and never substitute for membership checks. The ops console has no credentials and no API principal; its demo actions never bypass these server-side gates. Authorization matrix (normative):
 
-| Capability | Owner | Staff (by perm) | Supplier | Deliv. Pers. | Admin |
+| Capability | Owner | Staff (by perm) | Supplier | Deliv. Pers. | System (automatic) |
 |---|---|---|---|---|---|
-| Own shop inventory view/edit | ✓ | stock_view/stock_edit flags | — | — | read (audited) |
+| Own shop inventory view/edit | ✓ | stock_view/stock_edit flags | — | — | — |
 | Voice sale / manual purchase | ✓ | stock_edit | — | — | — |
-| Shelf location edit/search | ✓ | location_edit / search | — | — | read |
-| Create request/select bid | ✓ (Verified) | — | — | — | — |
+| Shelf location edit/search | ✓ | location_edit / search | — | — | — |
+| Create request/select bid | ✓ (Verified only) | — | — | — | — |
 | Bid / accept order / dispatch | — | — | ✓ Verified, eligible | dispatch-update only if granted | — |
-| Receipt confirm / discrepancy | ✓ | — (default) | respond | — | mediate |
+| Receipt confirm / discrepancy | ✓ | — (default) | respond | — | — |
 | Payment record | ✓ | payment_record flag | ✓ (own orders) | — | — |
-| Payment acknowledge/dispute | ✓ (as payer) | — | ✓ (as receiver) | — | handle disputes |
-| Reviews | ✓ own orders | — | ✓ own orders | — | moderate |
-| Verification/catalogue/config | — | — | — | — | ✓ |
+| Payment acknowledge/dispute | ✓ (as payer) | — | ✓ (as receiver) | — | — |
+| Reviews | ✓ own orders | — | ✓ own orders | — | — |
+| Shop verification | submit/resubmit inputs | — | submit/resubmit inputs | — | evaluate + write result (FR-ONB-005) |
 
 ## 11. Inventory ledger design
 
@@ -280,7 +283,7 @@ Eligibility gates per FR-REV-001/002 (transaction existence). Aggregates: `avg_r
 
 ## 20. Notification architecture
 
-Transactional outbox **in Aurora** (source of truth): domain Lambda tx inserts `notifications` rows (dedupe `event_key = hash(type,entity,recipient,eventVersion)`) + outbox event in same commit → EventBridge `notify.*` → **SQS `notify-queue` (+DLQ)** → Lambda dispatcher publishes to **SNS** topics (`retailer-{shopId}`, `supplier-{supplierId}`, admin topic; platform push via SNS→FCM/APNs-class endpoints or SNS→Lambda→push provider, provider choice T-AWS-12) → mark `push_sent_at`. Inbox read path is Aurora-only and works if SNS/push is down (FR-NOT-002, FR-AWS-006/011). Deadline/low-stock sweeps are idempotent producers (episode keys). Admin queues = domain-table views + `AdminQueueItem` notifications. SNS carries *hints*; Aurora inbox carries *truth* — clients reconcile on sync (FR-XCU-003).
+Transactional outbox **in Aurora** (source of truth): domain Lambda tx inserts `notifications` rows (dedupe `event_key = hash(type,entity,recipient,eventVersion)`) + outbox event in same commit → EventBridge `notify.*` → **SQS `notify-queue` (+DLQ)** → Lambda dispatcher publishes to **SNS** topics (`retailer-{shopId}`, `supplier-{supplierId}`; platform push via SNS→FCM/APNs-class endpoints or SNS→Lambda→push provider, provider choice T-AWS-12) → mark `push_sent_at`. Inbox read path is Aurora-only and works if SNS/push is down (FR-NOT-002, FR-AWS-006/011). Deadline/low-stock sweeps are idempotent producers (episode keys). Verification results notify the applicant shop owner (FR-NOT-003); flagged submissions are additionally visible as domain-table views in the unauthenticated ops-console demo. SNS carries *hints*; Aurora inbox carries *truth* — clients reconcile on sync (FR-XCU-003).
 
 ## 21. Location-sharing architecture
 
@@ -288,7 +291,7 @@ Precise shop lat/lng stored on `shops`; request views pre-selection receive area
 
 ## 22. Error handling & recovery
 
-Structured errors (§9); retryable (5xx/network/429) vs terminal (4xx domain) distinction for client sync queue. **AWS mechanics:** API GW/Lambda errors structured; SQS visibility-timeout + max-receives → DLQ per queue (§29) with CloudWatch alarm + admin replay tool; SFN Retry (exponential) + Catch per state; EventBridge retries to SQS/Lambda targets. Recovery guarantees: idempotent retries (C-05), Aurora outbox (§20), SFN/SQS DLQ visibility, ledger replay/rebuild (§11), optimistic-lock conflicts surfaced with server value (FR-XCU-004). Deadline closers run scheduled (EventBridge Scheduler) *and* lazily-on-read/write (clock-skew safe, BR-17). Aurora unavailability → 503+`Retry-After`, zero partial writes (FR-AWS-010).
+Structured errors (§9); retryable (5xx/network/429) vs terminal (4xx domain) distinction for client sync queue. **AWS mechanics:** API GW/Lambda errors structured; SQS visibility-timeout + max-receives → DLQ per queue (§29) with CloudWatch alarm + operator replay tooling (demo console / runbook); SFN Retry (exponential) + Catch per state; EventBridge retries to SQS/Lambda targets. Recovery guarantees: idempotent retries (C-05), Aurora outbox (§20), SFN/SQS DLQ visibility, ledger replay/rebuild (§11), optimistic-lock conflicts surfaced with server value (FR-XCU-004). Deadline closers run scheduled (EventBridge Scheduler) *and* lazily-on-read/write (clock-skew safe, BR-17). Aurora unavailability → 503+`Retry-After`, zero partial writes (FR-AWS-010).
 
 ## 23. Audit & observability (three separated planes)
 
@@ -298,16 +301,16 @@ Structured errors (§9); retryable (5xx/network/429) vs terminal (4xx domain) di
 
 ## 24. Security & privacy architecture (AWS binding)
 
-§10 matrix enforced in Lambda `authorize()` + Aurora shop/order scoping (no naked ID fetches) behind Cognito authorizers (D-AUTH-01). **IAM:** one least-privilege role per Lambda function (only its Aurora schema via proxy/Data API grant, its S3 prefixes, its queues/topics/SFN, its AI service actions; no `*` resources; deny-test in T-AWS-13). **S3:** private buckets, Block Public Access, SSE-KMS (customer-managed key), presigned PUT/GET ≤15 min scoped to shop prefix, access logging; catalogue images moderated before any public ref. **KMS:** keys for Aurora encryption, S3 SSE, Secrets Manager; rotation on. **Secrets Manager:** Textract-alt-OCR/push/OTP-sender credentials only (Lambda env = secret ARN refs; rotation runbook). **WAF:** managed rule groups (common exploit/SQLi/rate-limit) on API GW stage. Money/qty validation server-side (paise ints, bounds). Privacy: audio discard (OD-21), location grants (§21; Location Service receives addresses only at geocode-time writes, never per-bid queries with precise retailer coords), retention jobs per OD-18. Bedrock (if enabled): invocation logging retained, prompts minimise PII (extracted text only, FR-AWS-005).
+§10 matrix enforced in Lambda `authorize()` + Aurora shop/order scoping (no naked ID fetches) behind the single Business Cognito authorizer (D-AUTH-01). **IAM:** one least-privilege role per Lambda function (only its Aurora schema via proxy/Data API grant, its S3 prefixes, its queues/topics/SFN, its AI service actions; no `*` resources; deny-test in T-AWS-13). **S3:** private buckets, Block Public Access, SSE-KMS (customer-managed key), presigned PUT/GET ≤15 min scoped to shop prefix, access logging; catalogue images moderated before any public ref. **KMS:** keys for Aurora encryption, S3 SSE, Secrets Manager; rotation on. **Secrets Manager:** Textract-alt-OCR/push/OTP-sender credentials only (Lambda env = secret ARN refs; rotation runbook). **WAF:** managed rule groups (common exploit/SQLi/rate-limit) on API GW stage. Money/qty validation server-side (paise ints, bounds). Privacy: audio discard (OD-21), location grants (§21; Location Service receives addresses only at geocode-time writes, never per-bid queries with precise retailer coords), retention jobs per OD-18. Bedrock (if enabled): invocation logging retained, prompts minimise PII (extracted text only, FR-AWS-005).
 
 ## 25. Deployment architecture (AWS, CDK-managed)
 
 ```text
 CI (GitHub/CodeBuild-class) ──► CDK deploy per env ──► AWS account (ap-south-1)
  Envs: dev │ staging │ prod (separate stacks/pools/buckets; Aurora min-ACU 0 dev, >0 business-hours staging/prod)
- Stacks: Network/Secrets/KMS │ Data (Aurora+S3) │ Identity (Cognito pools) │ Compute (API GW+WAF, Lambda+layers)
+ Stacks: Network/Secrets/KMS │ Data (Aurora+S3) │ Identity (Cognito Business pool) │ Compute (API GW+WAF, Lambda+layers)
          Events (EventBridge/SQS/SFN/SNS) │ AI ports (Textract/Transcribe/Bedrock flags, Location) │ Observability (CW/X-Ray/alarms/budgets)
- Admin console: Amplify Hosting (branch-connected) → API GW Admin authorizer
+ Ops console: local demo shell only (optional Amplify static hosting, no auth, no API authorizer) — OD-28 blocks public deployment
  Lambda deploys: immutable versions + aliases (dev→staging→prod promotion, rollback = alias shift)
  Aurora migrations: expand-contract SQL jobs (Lambda one-shot / CI step), never manual console edits
 ```
@@ -318,7 +321,7 @@ Single primary Region `ap-south-1` (Mumbai) default (OD-22/NFR-AWS-03): lowest T
 
 | AWS service | Owns in K-Assist | Income→outgoing | Priority |
 |---|---|---|---|
-| Amazon Cognito | OTP identity, Business+Admin pools | Mobile OTP→JWT→API GW/Lambda | Core MVP |
+| Amazon Cognito | OTP identity, Business pool only (Admin pool removed v1.2) | Mobile OTP→JWT→API GW/Lambda | Core MVP |
 | Amazon API Gateway + WAF | REST edge, authorizers, throttling, validation | App JWT→Lambda; errors→client | Core MVP |
 | AWS Lambda | Every module's logic (§6), tx writers, consumers | API/SQS/SFN/S3 events→Aurora/AI/SNS | Core MVP |
 | Aurora Serverless v2 (PostgreSQL) | All ledgers/entities (§8), inbox, audit, outbox | Lambda txs⇄ reads; PITR backups | Core MVP |
@@ -369,7 +372,7 @@ Single primary Region `ap-south-1` (Mumbai) default (OD-22/NFR-AWS-03): lowest T
 
 | Event type | Producer Lambda | Consumers (target) |
 |---|---|---|
-| `verification.submitted/decided` | Onboarding/Admin | SQS notify, SNS admin |
+| `verification.evaluated` | Onboarding/Verification (automatic) | SQS notify (applicant inbox), SNS hint; flagged items visible in ops-console demo |
 | `s3.object.created` (register/receipt/audio/shop) | S3 notification | SFN start (OCR) / SQS stt-jobs |
 | `transcription.completed/failed` | STT consumer | Lambda draft builder |
 | `inventory.movement_recorded`, `lowstock.entered/recovered` | Ledger writer / Evaluator | SNS notify, dashboard invalidator |
@@ -387,13 +390,13 @@ Schedules: EventBridge Scheduler one-shots per round (`bid_deadline`, `acceptanc
 - `RegisterOcrWorkflow-{env}` (Standard): `ClassifyLanguage(Lambda) → {Choice} → TextractExtract(Lambda, Retry×3 exp) | AltOcrExtract(Lambda, Retry×3) | HumanTranscription (Callback/task-token or poll, Timeout 72h) → NormaliseLines → ResolveAliases [BedrockRank optional] → PersistReviewBatch → Success`; `Catch→MarkBatchFailed(+notify)`. Human task token stored in Aurora batch (survives SFN wait).
 - `OrderOrchestration-{env}` (Standard, one execution/order): `AwaitAcceptance (Wait-for-callback state fed by Lambda via SendTaskSuccess/Failure + Scheduler expiry) → [Rejected/Expired branch → NotifyRetailer → End] | DispatchedAwaitingReceipts (loop per load: DispatchRecorded → AwaitReceipt → ReceiptConfirmed → Choice outstanding>0→loop-more-loads / =0→Reconcile) → HandleDiscrepancy branches → Reconciled → Closed`. Every transition also writes Aurora history in the same Lambda tx as the business write; SFN is orchestration/reflection, Aurora decides (FR-AWS-009). Timeouts: acceptance per deadline, receipt-wait none (order may rest weeks; Standard suitable).
 
-**S3 layout (SSE-KMS, Block Public Access, versioning on docs buckets):** `kassist-{env}-docs/shops/{shopId}/shop-photo|verification/…`, `…/registers/{shopId}/{batchId}/original.{jpg,png,pdf}` (+`crops/`), `…/receipts/{shopId}/{batchId}/…`, `…/discrepancy/{shopId}/{orderId}/…`, `…/catalogue/{variantId}/…` (moderated-public copies only after approval), `…/audio/{shopId}/{draftId}/…` (lifecycle delete ≤7 days post-terminal, OD-21). Access: presigned ≤15 min via Lambda (shop-prefix check); SFN/Lambda roles prefix-scoped; notifications → EventBridge.
+**S3 layout (SSE-KMS, Block Public Access, versioning on docs buckets):** `kassist-{env}-docs/shops/{shopId}/shop-photo|verification/…`, `…/registers/{shopId}/{batchId}/original.{jpg,png,pdf}` (+`crops/`), `…/receipts/{shopId}/{batchId}/…`, `…/discrepancy/{shopId}/{orderId}/…`, `…/catalogue/{variantId}/…` (moderated-public copies only after approval), `…/audio/{shopId}/{draftId}/…` (lifecycle delete ≤7 days post-terminal, OD-21). Access: presigned ≤15 min via Lambda (shop-prefix check); SFN/Lambda roles prefix-scoped; notifications → EventBridge. (Synthesised in T-AWS-05: presign + ObjectCreated completion-validator Lambdas with prefix-scoped IAM, access-logged docs bucket, audio lifecycle; scan/moderation + Aurora status wiring with T-AWS-06/T-162.)
 
-**IaC structure (AWS CDK, TypeScript constructs; SAM rejected — CDK expresses Aurora/SFN/EventBridge wiring + env matrices more safely for this topology):** `infra/lib/{network-secrets,data(aurora,s3,kms),identity(cognito),compute(apigw,waf,lambda+layers),events(bus,sqs,sfn,sns),ai(textract,transcribe flags,location,bedrock flag),observability(cw,xray,budgets),amplify-admin}.ts` + `bin/app.ts` env configs (dev/staging/prod). Lambda code in `services/{module}/` with shared `layers/{authz,aurora-tx,idempotency,outbox,otel-xray}`. Config via CDK context + SSM/Secrets refs — no account IDs/keys in repo.
+**IaC structure (AWS CDK, TypeScript constructs; SAM rejected — CDK expresses Aurora/SFN/EventBridge wiring + env matrices more safely for this topology):** `infra/lib/{network-secrets,data(aurora,s3,kms),identity(cognito-business),compute(apigw,waf,lambda+layers),events(bus,sqs,sfn,sns),ai(textract,transcribe flags,location,bedrock flag),observability(cw,xray,budgets),ops-console}.ts` + `bin/app.ts` env configs (dev/staging/prod). Lambda code in `services/{module}/` with shared `layers/{authz,aurora-tx,idempotency,outbox,otel-xray}`. Config via CDK context + SSM/Secrets refs — no account IDs/keys in repo.
 
 ## 30. Cost, scalability and Region feasibility
 
-**Cost drivers (pay-per-use unless noted):** Aurora v2 (ACU-hours + I/O + backup storage — *only quasi-fixed cost*, min-ACU floor), Lambda requests+duration, API GW requests, S3 storage/requests, Textract per-page, Transcribe per-minute, SFN state transitions, SQS/EventBridge/SNS per-operation (near-free at pilot scale), Cognito MAU (OTP SMS paid per message via pool config), Location per-request, Bedrock per-token (flag-off = $0), CloudWatch logs/alarms, X-Ray traces (sampled). **Controls:** AWS Budgets 50/80/100% alarms + dashboard (T-AWS-16), per-shop STT-minute & OCR-page caps (Aurora config), S3 lifecycle, dev-stack teardown schedule, no NAT-gateway fixed cost (Lambda in public/VPC-endpoint design per T-AWS-04 — endpoint costs counted explicitly if VPC used). Estimates use *actual staging usage × pilot multiplier* (OD-26) — no invented dollar figures in these documents. **Scalability:** Lambda/API GW/SQS scale elastically; Aurora v2 ACU auto-scales (max-ACU ceiling set per env); SFN Standard suits human-timescale orders; first bottlenecks to watch: Aurora connections (Proxy), hot shop-prefix S3 (partition by shopId already), Transcribe/Textract quotas (raise via support pre-festive). **Region:** `ap-south-1` default (OD-22); T-AWS-02 verifies Bedrock model availability, Location Service, Transcribe `ta-IN` in required mode, Textract features, WAF-on-API-GW — unsupported ⇒ FR-AWS fallback, documented exception, never silent feature-drop.
+**Cost drivers (pay-per-use unless noted):** Aurora v2 (ACU-hours + I/O + backup storage — *only quasi-fixed cost*, min-ACU floor), Lambda requests+duration, API GW requests, S3 storage/requests, Textract per-page, Transcribe per-minute, SFN state transitions, SQS/EventBridge/SNS per-operation (near-free at pilot scale), Cognito MAU (OTP SMS paid per message via EUM SMS direct), Location per-request, Bedrock per-token (flag-off = $0), CloudWatch logs/alarms, X-Ray traces (sampled). **Controls:** AWS Budgets 50/80/100% alarms + dashboard (T-AWS-16), per-shop STT-minute & OCR-page caps (Aurora config), S3 lifecycle, dev-stack teardown schedule, no NAT-gateway fixed cost (Lambda in public/VPC-endpoint design per T-AWS-04 — endpoint costs counted explicitly if VPC used). Estimates use *actual staging usage × pilot multiplier* (OD-26) — no invented dollar figures in these documents. **Scalability:** Lambda/API GW/SQS scale elastically; Aurora v2 ACU auto-scales (max-ACU ceiling set per env); SFN Standard suits human-timescale orders; first bottlenecks to watch: Aurora connections (Proxy), hot shop-prefix S3 (partition by shopId already), Transcribe/Textract quotas (raise via support pre-festive). **Region:** `ap-south-1` default (OD-22); T-AWS-02 verifies Bedrock model availability, Location Service, Transcribe `ta-IN` in required mode, Textract features, WAF-on-API-GW — unsupported ⇒ FR-AWS fallback, documented exception, never silent feature-drop.
 
 ## 31. Technical risks — AWS revision deltas (in addition to §27)
 
@@ -406,6 +409,6 @@ Schedules: EventBridge Scheduler one-shots per round (`bid_deadline`, `acceptanc
 | SFN↔Aurora divergence | Confused order state | Aurora wins; nightly diff checker (§28); SFN histories are views |
 | AWS bill surprise (AI per-unit) | Budget blowout | Caps + Budgets alarms + staging metering (NFR-AWS-02) |
 
-*End of SDD v1.1. Next: `IMPLEMENTATION_TASKS.md` §19 (T-AWS-*) provisions and integrates everything above; `AWS_UTILIZATION_MATRIX.md` is the evaluator evidence pack.*
+*End of SDD v1.2. Next: `IMPLEMENTATION_TASKS.md` §19 (T-AWS-*) provisions and integrates everything above; `AWS_UTILIZATION_MATRIX.md` is the evaluator evidence pack.*
 
 
