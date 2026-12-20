@@ -160,3 +160,70 @@ test('HTTP: GET /shops/{shopId}/variants includes catalogue variants with no sho
   assert.equal(row.qty, 0);
   assert.equal(row.provisional, false);
 });
+
+test('FR-CAT-007 mapped case: proposal duplicating an Active variant binds canonically; brand mismatch stays provisional', async () => {
+  const { cat, v1, v2 } = await seeded();
+  // Exact known item (Herbal Shampoo / Clinic Herbal 180 ml) — the live
+  // Add-Item path for e.g. "Ponni Rice 5 kg" once the catalogue knows it.
+  const mapped = await proposeProvisionalVariant(cat, { shopId: 'shop-1', name: 'Herbal Shampoo', packSize: 180, packUnit: 'ML', brand: 'Clinic Herbal' });
+  assert.equal(mapped.id, v1.id);
+  assert.equal(mapped.provisional, false);
+  assert.equal(mapped.status, 'Active');
+  await assertBiddableVariant(cat, mapped.id); // no longer blocked
+  const binding = await getShopVariant(cat, 'shop-1', v1.id);
+  assert.equal(binding.provisional, false);
+  // A supplied real brand that disagrees must not auto-map to either brand.
+  const wrongBrand = await proposeProvisionalVariant(cat, { shopId: 'shop-1', name: 'Herbal Shampoo', packSize: 180, packUnit: 'ml', brand: 'Nope' });
+  assert.equal(wrongBrand.provisional, true);
+  assert.notEqual(wrongBrand.id, v1.id);
+  assert.notEqual(wrongBrand.id, v2.id);
+  await rejectsWith(assertBiddableVariant(cat, wrongBrand.id), 400);
+});
+
+test('HTTP e2e: mapped Add-Item proposal flows request -> bid -> accept -> dispatch -> receipt; unknown stays blocked', async () => {
+  const { handle, stores } = createApp();
+  const SUP = { userId: 'sup-1', role: 'Supplier', shopIds: ['sup-shop-1'], verification: 'Verified' };
+  const post = (path, principal, key, body) => handle({ method: 'POST', path, principal, headers: { 'idempotency-key': key }, body });
+  const FUTURE = '2099-01-01T00:00:00.000Z';
+  const prod = await post('/catalogue/products', RET, 'fx-1', { name: 'Ponni Rice', brand: 'Unbranded', category: 'Grocery' });
+  assert.equal(prod.status, 201);
+  const variant = await post('/catalogue/variants', RET, 'fx-2', { productId: prod.body.id, packSize: 5, packUnit: 'kg' });
+  assert.equal(variant.status, 201);
+  // Retailer adds the same known item shop-side. Before the mapping fix
+  // this minted a Provisional UUID and POST /requests rejected it (400).
+  const proposal = await post('/catalogue/proposals', RET, 'fx-3', { name: 'Ponni Rice', packSize: 5, packUnit: 'kg' });
+  assert.equal(proposal.status, 201);
+  assert.equal(proposal.body.id, variant.body.id);
+  assert.equal(proposal.body.provisional, false);
+  assert.equal(stores.catalogue.shopVariants.get(`shop-1|${variant.body.id}`)?.provisional, false);
+  // Genuinely unknown item: still provisional, still un-biddable (intent kept).
+  const unknown = await post('/catalogue/proposals', RET, 'fx-4', { name: 'Millet Mix', packSize: 500, packUnit: 'g', brand: 'Local' });
+  assert.equal(unknown.status, 201);
+  assert.equal(unknown.body.provisional, true);
+  stores.supplier.catalogue.set(unknown.body.id, { variantId: unknown.body.id, provisional: true });
+  const blocked = await post('/requests', RET, 'fx-5', {
+    items: [{ variantId: unknown.body.id, qty: 1 }], deliveryPoint: { lat: 9.9252, lng: 78.1198 }, closesAt: FUTURE,
+  });
+  assert.equal(blocked.status, 400);
+  assert.match(blocked.body.error.message, /provisional/);
+  // End-to-end on the mapped variant (mirrors orders.test HTTP flow).
+  assert.equal((await post('/supplier/service-area', SUP, 'fx-area', { lat: 9.9252, lng: 78.1198, radiusKm: 10 })).status, 201);
+  const req = await post('/requests', RET, 'fx-req', {
+    items: [{ variantId: proposal.body.id, qty: 10 }], deliveryPoint: { lat: 9.9252, lng: 78.1198 }, closesAt: FUTURE,
+  });
+  assert.equal(req.status, 201);
+  assert.equal((await post('/requests/publish', RET, 'fx-pub', { requestId: req.body.id })).status, 200);
+  const bid = await post('/bids', SUP, 'fx-bid', { requestId: req.body.id, items: [{ variantId: proposal.body.id, availQty: 10, unitPaise: 30000 }] });
+  assert.equal(bid.status, 201);
+  assert.equal((await post('/requests/close', RET, 'fx-close', { requestId: req.body.id })).status, 200);
+  const sel = await post('/requests/select', RET, 'fx-sel', { requestId: req.body.id, bidId: bid.body.id, mode: 'full' });
+  assert.equal(sel.status, 201);
+  const orderId = sel.body.id;
+  assert.equal((await post('/orders/respond', SUP, 'fx-acc', { orderId, action: 'accept' })).status, 200);
+  assert.equal((await post('/orders/dispatch', SUP, 'fx-disp', { orderId, loads: [{ variantId: proposal.body.id, qty: 10 }] })).status, 200);
+  assert.equal((await post('/orders/receipt', RET, 'fx-rcpt', { orderId, lines: [{ variantId: proposal.body.id, receivedQty: 10 }] })).status, 201);
+  const out = await handle({ method: 'GET', path: `/orders/outstanding?orderId=${orderId}`, principal: RET });
+  assert.equal(out.status, 200);
+  assert.equal(out.body.status, 'Fulfilled');
+  assert.equal(out.body.items[0].outstandingQty, 0);
+});

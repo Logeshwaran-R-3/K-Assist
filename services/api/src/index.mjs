@@ -771,6 +771,7 @@ async function route({ method, path, headers, body, principal, requestId, stores
       const base = provisional ? (v.displayName ?? prod?.name) : (prod?.name ?? v.displayName);
       variants.push({
         variantId: v.id,
+        productId: v.productId,
         name: `${base ?? v.id} ${v.packSize} ${v.packUnit}`.trim(),
         brand: prod?.brand ?? null,
         pack: `${v.packSize} ${v.packUnit}`,

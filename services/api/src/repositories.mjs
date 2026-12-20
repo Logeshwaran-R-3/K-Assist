@@ -830,13 +830,35 @@ export function createAuroraRepositories(client, backings = {}) {
         return { ...record, userId: record.userId ?? userId };
       },
       async save(record) {
+        // record.userId may be the actor's Cognito sub (set on accept), but
+        // shop_memberships.user_id references users(id). Resolve sub ->
+        // internal users.id, linking cognito_sub on the mobile-resolved row
+        // created at invite time so listActiveByUser(sub) matches.
+        let uid = record.userId;
+        if (uid) {
+          const bySub = await client.execute('SELECT id::text AS id FROM users WHERE cognito_sub = :sub', [param('sub', uid)]);
+          if (bySub.records?.length) {
+            uid = rowToObject(bySub).id;
+          } else {
+            const byId = await client.execute('SELECT id::text AS id FROM users WHERE id::text = :id', [param('id', uid)]);
+            if (byId.records?.length) {
+              uid = rowToObject(byId).id;
+            } else if (record.mobile) {
+              const byMobile = await client.execute('SELECT id::text AS id FROM users WHERE mobile_e164 = :mobile', [param('mobile', record.mobile)]);
+              if (byMobile.records?.length) {
+                uid = rowToObject(byMobile).id;
+                await client.execute('UPDATE users SET cognito_sub = :sub WHERE id::text = :id', [param('sub', record.userId), param('id', uid)]);
+              }
+            }
+          }
+        }
         await client.execute(
           `UPDATE shop_memberships SET user_id = :userId, permissions = :perms, status = :status, updated_at = now()
            WHERE id::text = :id`,
-          [param('id', record.id), param('userId', record.userId), param('perms', JSON.stringify(record.perms)),
+          [param('id', record.id), param('userId', uid), param('perms', JSON.stringify(record.perms)),
            param('status', DB_STATUS[record.status] ?? record.status)],
         );
-        return record;
+        return { ...record, userId: uid ?? record.userId };
       },
     },
     shelf: {

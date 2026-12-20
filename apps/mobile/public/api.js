@@ -318,9 +318,11 @@
   // text + resolves catalogue variants server-side. Demo returns null so
   // app.js falls back to its local parser (same line shape either way).
   const voice = {
-    async draft(text) {
+    async draft(text, shopId) {
       if (!live) return null;
-      const data = await send('POST', '/voice/draft', { body: { text } });
+      // shopId is explicit so staff/multi-shop sessions never fall back to
+      // the server's principal.shopIds[0] default (wrong shop for staff).
+      const data = await send('POST', '/voice/draft', { body: shopId ? { text, shopId } : { text } });
       return (data.lines || []).map((l) => ({
         spoken: l.rawText,
         qty: l.qty,

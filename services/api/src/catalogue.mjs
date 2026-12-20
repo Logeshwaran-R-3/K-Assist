@@ -93,11 +93,64 @@ function variantDisplayName(productsById, variant) {
   return `${base} ${variant.packSize} ${variant.packUnit}`.trim();
 }
 
+const PACK_UNIT_ALIASES = { l: 'litre', litre: 'litre', litres: 'litre', liter: 'litre', liters: 'litre' };
+function normPackUnit(unit) {
+  const s = String(unit ?? '').trim().toLowerCase();
+  return PACK_UNIT_ALIASES[s] ?? s;
+}
+function samePackSize(a, b) {
+  const sa = String(a ?? '').trim();
+  const sb = String(b ?? '').trim();
+  if (sa === sb) return true;
+  const na = Number(sa);
+  const nb = Number(sb);
+  return Number.isFinite(na) && Number.isFinite(nb) && na === nb;
+}
+// Brands that carry no identity signal (absent, placeholder, or the
+// seed catalogue's generic label) never disqualify a match on their own.
+const GENERIC_BRAND_NORMS = new Set(['', 'unbranded']);
+
+// FR-CAT-007 mapped case: an Add-Item proposal that duplicates a known
+// grocery item must bind to the canonical Active variant (biddable and
+// supplier-stockable) instead of minting a shop-local provisional that
+// can never be bid on. Conservative by design: exact normalized
+// name + pack, brand must agree when the proposer supplied a real one,
+// and only a UNIQUE Active match maps — ambiguity falls through to the
+// provisional path so genuinely unmappable items stay un-biddable.
+async function findMappedCatalogueVariant(cat, { name, brand, packSize, packUnit }) {
+  const wantedName = normalizeText(name);
+  const wantedBrand = normalizeText(brand ?? '');
+  const brandIsGeneric = GENERIC_BRAND_NORMS.has(wantedBrand);
+  const productsById = new Map((await cat.products.listAll()).map((p) => [p.id, p]));
+  const matches = [];
+  for (const v of await cat.variants.listAll()) {
+    if (v.provisional || v.status !== 'Active') continue;
+    if (!samePackSize(v.packSize, packSize) || normPackUnit(v.packUnit) !== normPackUnit(packUnit)) continue;
+    const product = productsById.get(v.productId);
+    if (!product || product.status === 'Provisional') continue;
+    const names = [product.name, v.displayName].filter(Boolean).map(normalizeText);
+    if (!names.includes(wantedName)) continue;
+    if (!brandIsGeneric && normalizeText(product.brand ?? '') !== wantedBrand) continue;
+    matches.push(v);
+  }
+  return matches.length === 1 ? matches[0] : null;
+}
+
 // T-043: shop-local provisional proposal (FR-CAT-007). Lives only for
 // the proposing shop; never a global resolver candidate for others.
 export async function proposeProvisionalVariant(cat, { shopId, name, packSize, packUnit, brand }) {
   if (!shopId) throw new ApiError(400, 'VALIDATION', 'shopId is required');
   requireFields({ name, packSize, packUnit }, ['name', 'packSize', 'packUnit'], 'provisional variant');
+  const mapped = await findMappedCatalogueVariant(cat, { name, brand, packSize, packUnit });
+  if (mapped) {
+    const existing = await cat.shopVariants.get(shopId, mapped.id);
+    await cat.shopVariants.set(shopId, mapped.id, {
+      pricePaise: existing?.pricePaise ?? null,
+      threshold: existing?.threshold ?? 0,
+      provisional: false,
+    });
+    return mapped;
+  }
   const product = { id: cat.nextId('prod'), name, brand: brand ?? '—', category: null, status: 'Provisional' };
   await cat.products.insert(product);
   const variant = {
@@ -186,6 +239,7 @@ export async function resolveCatalogue(cat, { text, hints = {} }) {
     const shopStocks = hints.shopId ? shopVariantIds.has(variant.id) : false;
     candidates.push({
       variantId: variant.id,
+      productId: variant.productId,
       name: variantDisplayName(productsById, variant),
       brand: product.brand ?? null,
       packSize: variant.packSize,

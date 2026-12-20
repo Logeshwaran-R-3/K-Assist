@@ -221,13 +221,26 @@
   // here. Types with no dedicated route yet (remainder-adjust,
   // deliveryPerson.add) fall back to the skeleton /commits/demo contract —
   // see the missing-endpoint list in UI_TRACEABILITY.md §6.
+  // Identity reset: the persisted role/profile bag must never leak across
+  // accounts on a shared device. Called on every sign-in and on logout;
+  // server /me (when live) then re-establishes the real role + shop.
+  function resetIdentityState() {
+    const seed = window.KASSIST_SEED();
+    S.role = seed.role; S.roleFromServer = false;
+    S.shop = seed.shop; S.supplier = seed.supplier;
+    S.memberships = seed.memberships; S.staffPerms = seed.staffPerms;
+    S.meMobile = ''; S.ui.view = 'home'; delete S.shopId;
+  }
   async function ensureShopId() {
     if (S.shopId) return S.shopId;
     if (!API.live) return null;
     try {
       const me = await API.get('/me');
+      // Server role is the truth in live mode (never the demo picker or a
+      // stale persisted S.role from a previous account on this device).
+      if (me && ['Retailer', 'Supplier', 'Staff'].includes(me.role)) { S.role = me.role; S.roleFromServer = true; }
       S.shopId = (me.shopIds && me.shopIds[0]) || null;
-      if (S.shopId) save();
+      if (S.shopId || S.roleFromServer) save();
     } catch (_e) { /* endpoints that allow it default to the principal's shop */ }
     return S.shopId || null;
   }
@@ -294,7 +307,7 @@
         // Mirror the server variant locally (real UUID, provisional per
         // FR-CAT-007) so Stock/Buy pickers never offer seed-only ids live.
         if (v.id) {
-          S.variants.push({ id: v.id, name: p.name, nameTa: p.nameTa || '', brand: p.brand || '—', pack: `${packSize} ${packUnit}`, pricePaise: p.pricePaise ?? null, threshold: p.threshold ?? 0, qty: p.qty || 0, shelf: p.shelf || '—', aliases: p.nameTa ? [p.nameTa] : [], provisional: true, sold7: 0, sold30: 0 });
+          S.variants.push({ id: v.id, name: p.name, nameTa: p.nameTa || '', brand: p.brand || '—', pack: `${packSize} ${packUnit}`, pricePaise: p.pricePaise ?? null, threshold: p.threshold ?? 0, qty: p.qty || 0, shelf: p.shelf || '—', aliases: p.nameTa ? [p.nameTa] : [], provisional: v.provisional !== false, sold7: 0, sold30: 0 });
           save();
         }
         return { ref: v.id, ...v };
@@ -510,7 +523,7 @@
       });
       const ids = new Set(mapped.map((v) => v.id));
       if (S.ui.reqLines) for (const ln of S.ui.reqLines) if (!ids.has(ln.variantId)) ln.variantId = (mapped.find((v) => !v.provisional) || mapped[0] || {}).id || ln.variantId;
-      const fingerprint = (list) => list.map((v) => `${v.id}:${v.qty}:${v.nameTa || ''}`).join(',');
+      const fingerprint = (list) => list.map((v) => `${v.id}:${v.qty}:${v.nameTa || ''}:${v.name}:${v.pack}:${v.pricePaise ?? ''}:${v.threshold}:${v.provisional ? 1 : 0}`).join(',');
       if (fingerprint(mapped) !== fingerprint(S.variants)) {
         S.variants = mapped; save(); renderAll();
       }
@@ -575,7 +588,9 @@
   // rows, preserving locally appended bids/orders context by id.
   let supplierRequestsLiveAt = 0;
   async function refreshSupplierRequestsLive() {
-    if (!API.live || Date.now() - supplierRequestsLiveAt < 30000) return;
+    // Supplier-only endpoint: never call it from a Retailer/Staff session
+    // (mirrors refreshRetailerRequestsLive's role guard).
+    if (!API.live || S.role !== 'Supplier' || Date.now() - supplierRequestsLiveAt < 30000) return;
     supplierRequestsLiveAt = Date.now();
     try {
       const data = await API.get('/supplier/requests');
@@ -976,6 +991,12 @@
           <button type="button" data-action="onb-lang" data-lang="en" aria-pressed="${S.lang === 'en'}">${t('english')}</button>
           <button type="button" data-action="onb-lang" data-lang="ta" aria-pressed="${S.lang === 'ta'}">தமிழ்</button>
         </div></div>
+      <fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="small" style="font-weight:700;margin-bottom:6px">${t('account_type')}</legend>
+      <div class="radio-cards">
+        <label><input type="radio" name="atype" value="Retailer" ${d.atype !== 'Supplier' && d.atype !== 'Staff' ? 'checked' : ''}> ${t('role_retailer')}</label>
+        <label><input type="radio" name="atype" value="Supplier" ${d.atype === 'Supplier' ? 'checked' : ''}> ${t('role_supplier')}</label>
+        <label><input type="radio" name="atype" value="Staff" ${d.atype === 'Staff' ? 'checked' : ''}> ${t('role_staff')}</label>
+      </div></fieldset>
       <form data-form="otp-request"><div class="field"><label for="ob-mobile">${t('mobile_number')}</label>
         <input id="ob-mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" value="${esc(d.mobile || '')}" placeholder="+91 ">
         <div class="hint">${t('x_code_expires_in_10_minutes')}</div></div>
@@ -990,11 +1011,11 @@
     </section>` : ''}
     ${step === 2 ? `
     <section class="card"><h2>${t('x_2_shop_details')}</h2>
-      <form data-form="onb-type"><fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="small" style="font-weight:700;margin-bottom:6px">${t('account_type')}</legend>
+      <form data-form="onb-type">${S.roleFromServer ? `<p class="small">${t('account_type')}: <strong>${esc(S.role)}</strong></p>` : `<fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="small" style="font-weight:700;margin-bottom:6px">${t('account_type')}</legend>
       <div class="radio-cards">
         <label><input type="radio" name="atype" value="Retailer" ${d.atype !== 'Supplier' ? 'checked' : ''}> Retailer</label>
         <label><input type="radio" name="atype" value="Supplier" ${d.atype === 'Supplier' ? 'checked' : ''}> Supplier</label>
-      </div></fieldset>
+      </div></fieldset>`}
       <fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="small" style="font-weight:700;margin-bottom:6px">${t('shop_category')}</legend>
       <div class="radio-cards">
         <label><input type="radio" name="category" value="Grocery" ${d.category !== 'Pharmacy' && d.category !== 'Others' ? 'checked' : ''}> Grocery</label>
@@ -1268,7 +1289,7 @@
       <p class="tiny" style="margin-top:8px">${t('x_confirming_records_the_sale_right_away_it_appears_in_recent_sales_on_home')}</p>
     </section>
     <section class="card"><h2>${t('ocr_title')}</h2>
-      <p class="small">${t('ocr_hint')} <span class="chip warnline">${t('demo')}</span></p>
+      <p class="small">${t('ocr_hint')}</p>
       <form data-form="ocr-start">
         <div class="field"><label for="ocr-photo">${t('bill_photo')}</label><input id="ocr-photo" name="photo" type="file" accept="image/*"></div>
         <div id="ocr-preview">${S.ui.ocrPhotoDataUrl ? `<img alt="Captured bill photo" style="max-width:100%;border-radius:6px;border:1px solid var(--line);margin-top:8px" src="${S.ui.ocrPhotoDataUrl}">` : ''}</div>
@@ -1293,12 +1314,34 @@
       if (handled || !text.trim()) return; handled = true;
       const norm = normalizeTamilNumbers(text);
       let lines = null;
-      try { const d = await API.voice.draft(norm); if (d) lines = d.map((l) => ({ rawText: l.spoken || l.rawText, qty: l.qty, variantId: l.variantId, resolution: l.status })); } catch (_e) { /* local fallback below */ }
+      try { const d = await API.voice.draft(norm, (await ensureShopId()) || undefined); if (d) lines = d.map((l) => ({ rawText: l.spoken || l.rawText, qty: l.qty, variantId: l.variantId, resolution: l.status })); } catch (_e) { /* local fallback below */ }
       if (!lines || !lines.length) lines = parseVoiceLocal(norm);
+      else {
+        // Server lines left Unresolved/Ambiguous still get the local match
+        // (e.g. Tamil-script item names the server resolver cannot read).
+        const local = parseVoiceLocal(norm);
+        lines = lines.map((l, i) => {
+          if (l.variantId) return l;
+          const hit = (local[i] && local[i].variantId ? local[i] : null) || local.find((x) => x.variantId && x.rawText && l.rawText && x.rawText.toLowerCase() === String(l.rawText).toLowerCase());
+          return hit ? { ...l, variantId: hit.variantId, resolution: 'Resolved' } : l;
+        });
+      }
       renderVoiceLines(text, lines);
     };
     const startRec = () => {
-      if (!S.consents.mic) return;
+      if (!S.consents.mic) {
+        // Never fail silently: point at the typed fallback on this screen.
+        showVoice(`<div class="transcript">${t('x_mic_is_off_turn_it_on_in_profile_or_pick_the_product_below')}</div>`);
+        const inp = el.querySelector('#sm-variant'); if (inp) inp.focus();
+        return;
+      }
+      // No speech recognition in this WebView: say so and fall back to typing
+      // immediately — do not enter recording state or record discarded audio.
+      if (!SR) {
+        showVoice(`<div class="transcript">${t('x_stt_unavailable')}</div>`);
+        const inp = el.querySelector('#sm-variant'); if (inp) inp.focus();
+        return;
+      }
       try { if (navigator.vibrate) navigator.vibrate(60); } catch (_e) { /* vibration unsupported */ }
       ptt.classList.add('recording'); el.querySelector('#ptt-label').textContent = t('x_listening');
       finalText = ''; handled = false;
@@ -1307,7 +1350,7 @@
       // API.voice.uploadAudio until the presign route lands — harmless).
       // Best-effort and NOT awaited: a hung mic-permission prompt must
       // never block device STT below from starting.
-      (async () => {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') (async () => {
         try {
           const stream = await Promise.race([
             navigator.mediaDevices.getUserMedia({ audio: true }),
@@ -1319,19 +1362,25 @@
           recorder.ondataavailable = (e) => { if (e.data && e.data.size) audioChunks.push(e.data); };
           recorder.onstop = () => { try { stream.getTracks().forEach((tr) => tr.stop()); } catch (_e) { /* already stopped */ } const blob = audioChunks.length ? new Blob(audioChunks, { type: recorder.mimeType || 'audio/webm' }) : null; if (blob) API.voice.uploadAudio(blob, { draftId: uid('draft') }).catch(() => {}); };
           recorder.start();
-        } catch (_e) { /* recorder optional; device STT below is the live path */ }
+        } catch (e) {
+          // Recorder is optional, but a denied mic permission is actionable
+          // and will fail STT too — surface it instead of swallowing it.
+          if (e && e.name === 'NotAllowedError') showVoice(`<div class="transcript">${t('x_stt_mic_denied')}</div>`);
+        }
       })();
-      if (!SR) { showVoice(`<div class="transcript">${t('x_stt_unavailable')}</div>`); return; }
       try {
         rec = new SR();
         rec.lang = S.lang === 'ta' ? 'ta-IN' : 'en-IN';
         rec.interimResults = true;
         rec.maxAlternatives = 1;
-        rec.onresult = (ev) => { let interim = ''; for (const r of ev.results) { const txt = (r[0] && r[0].transcript) || ''; if (r.isFinal) finalText += txt; else interim += txt; } const heard = (finalText + interim).trim(); if (heard) showVoice(`<div class="transcript"><strong>${t('x_heard')}</strong> ${esc(heard)}</div>`); };
+        rec.onresult = (ev) => { let interim = ''; for (let i = ev.resultIndex || 0; i < ev.results.length; i++) { const r = ev.results[i]; const txt = (r[0] && r[0].transcript) || ''; if (r.isFinal) finalText += txt; else interim += txt; } const heard = (finalText + interim).trim(); if (heard) showVoice(`<div class="transcript"><strong>${t('x_heard')}</strong> ${esc(heard)}</div>`); };
         rec.onerror = (ev) => { const code = ev && ev.error; if (code === 'not-allowed' || code === 'service-not-allowed') showVoice(`<div class="transcript">${t('x_stt_mic_denied')}</div>`); else if (code === 'no-speech') showVoice(`<div class="transcript">${t('x_stt_no_speech')}</div>`); else if (code === 'audio-capture' || code === 'network') showVoice(`<div class="transcript">${t('x_stt_unavailable')}</div>`); };
-        rec.onend = () => { if (finalText.trim()) handleTranscript(finalText); };
+        rec.onend = () => {
+          if (finalText.trim()) handleTranscript(finalText);
+          else if (ptt.classList.contains('recording')) { endRec(); showVoice(`<div class="transcript">${t('x_stt_no_speech')}</div>`); }
+        };
         rec.start();
-      } catch (_e) { showVoice(`<div class="transcript">${t('x_stt_unavailable')}</div>`); }
+      } catch (_e) { endRec(); showVoice(`<div class="transcript">${t('x_stt_unavailable')}</div>`); }
     };
     const endRec = () => {
       if (!ptt.classList.contains('recording')) return;
@@ -1696,7 +1745,11 @@
     if (S.role === 'Staff') { const m = staffMember(); return m.name; }
     return S.shop.name;
   }
-  function staffMember() { return S.memberships.find((x) => x.status === 'Active') || S.memberships[0] || { name: 'Staff', mobile: '—', perms: 'Shelf search only', status: 'Active' }; }
+  function staffMember() {
+    const digits = (s) => String(s || '').replace(/\D/g, '').slice(-10);
+    const mine = S.meMobile && S.memberships.find((x) => digits(x.mobile) && digits(x.mobile) === digits(S.meMobile));
+    return mine || S.memberships.find((x) => x.status === 'Active') || S.memberships[0] || { name: 'Staff', mobile: '—', perms: 'Shelf search only', status: 'Active' };
+  }
   function statusLineHTML() {
     return `<span class="vchip ${S.shop.verification === 'Verified' ? 'verified' : 'pending'}">${esc(S.shop.verification)}</span>
         <span class="tiny">${S.shop.verification === 'Verified' ? 'Verified automatically' + (S.shop.verificationMethod ? ' via ' + esc(S.shop.verificationMethod) : '') + '.' : 'Flagged — fix details to continue.'}${(S.shop.verificationReasons || []).length && S.shop.verification !== 'Verified' ? '<br>Flag reasons: ' + esc(S.shop.verificationReasons.map((r) => FLAG_REASON_LABELS[r] || r).join('; ')) : ''}</span>`;
@@ -1836,7 +1889,11 @@
     const langCode = document.getElementById('lang-code');
     if (langCode) langCode.textContent = S.lang === 'ta' ? 'த' : 'EN';
     const drn = document.getElementById('demo-role-note');
-    if (drn) drn.textContent = t('x_demo_role_preview');
+    if (drn) { drn.textContent = t('x_demo_role_preview'); drn.hidden = API.live; }
+    // Live sessions must never desync UI role from the signed-in account:
+    // the demo role picker is an offline-preview affordance only.
+    const seg = document.getElementById('role-seg');
+    if (seg) seg.hidden = API.live;
     const lb = document.getElementById('lang-btn');
     if (lb) { lb.setAttribute('aria-label', t('language')); lb.title = t('language'); }
     const nb = document.getElementById('notif-btn');
@@ -1868,11 +1925,22 @@
     let v = view === 'more' ? 'profile' : view;
     if (S.role === 'Supplier' && v === 'inventory') v = 'requests';
     if (S.role === 'Supplier' && v === 'procure') v = 'requests';
+    if (S.role !== 'Supplier' && v === 'requests') v = 'home';
+    if (S.role !== 'Staff' && v === 'staff') v = 'home';
+    if (S.role === 'Staff' && v === 'procure') v = 'staff';
     if (!S.onboardingDone) v = 'onboarding';
     S.ui.view = v; save(); renderAll(); window.scrollTo({ top: 0 });
   }
   function renderAll() {
     if (S.ui.view === 'more') S.ui.view = 'profile';
+    // Sanitise stale/deep-linked views against the signed-in role so a
+    // Retailer never lands on Supplier requests (or vice versa).
+    if (S.onboardingDone) {
+      if (S.role === 'Supplier' && (S.ui.view === 'inventory' || S.ui.view === 'procure')) S.ui.view = 'requests';
+      if (S.role !== 'Supplier' && S.ui.view === 'requests') S.ui.view = 'home';
+      if (S.role !== 'Staff' && S.ui.view === 'staff') S.ui.view = 'home';
+      if (S.role === 'Staff' && S.ui.view === 'procure') S.ui.view = 'staff';
+    }
     expireRequests();
     renderChrome();
     for (const v of VIEWS) {
@@ -1971,6 +2039,11 @@
         showBanner('onb-banner', 'info', API.live && !API.demoAuth ? 'New code sent.' : 'New code sent. Demo code: <strong>123456</strong>');
       }
       else if (a === 'onb-submit') {
+        // Staff never creates a shop (server rejects Staff at
+        // /shops/verification): route straight to the staff workspace.
+        if (S.role === 'Staff' || S.ui.onbDraft.atype === 'Staff') {
+          S.onboardingDone = true; S.ui.view = 'staff'; save(); renderAll(); return;
+        }
         const done = document.getElementById('onb-done');
         const d = S.ui.onbDraft;
         const result = API.live
@@ -1999,9 +2072,12 @@
       }
       else if (a === 'enter-app') {
         if (S.shop.verification !== 'Verified') throw err('BLOCKED', t('e_not_verified_yet_fix_details_and_try_again'));
-        if (S.ui.onbDraft && S.ui.onbDraft.atype) S.role = S.ui.onbDraft.atype;
+        // Server role wins in live mode; the step-2 pick only applies to
+        // brand-new accounts with no /me role yet.
+        if (!S.roleFromServer && S.ui.onbDraft && S.ui.onbDraft.atype) S.role = S.ui.onbDraft.atype;
         if (S.ui.onbDraft.photoDataUrl) S.shop.photoDataUrl = S.ui.onbDraft.photoDataUrl;
-        S.onboardingDone = true; S.ui.view = 'home'; save(); renderAll();
+        S.onboardingDone = true; S.ui.view = S.role === 'Staff' ? 'staff' : 'home'; save(); renderAll();
+        if (API.live) void refreshVariantsLive(true);
       }
       else if (a === 'movement-undo') {
         const m = S.movements.find((x) => x.id === el.dataset.id);
@@ -2065,7 +2141,7 @@
         if (!navigator.onLine) { showBanner('more-banner', 'warn', t('bn_still_offline_saved_on_this_phone')); return; }
         const n = S.syncQueue.length; S.syncQueue = []; save(); renderAll(); showBanner('more-banner', 'ok', n ? `Synced ${n} item(s).` : 'All synced.');
       }
-      else if (a === 'sign-out') { await API.auth.logout(); delete S.shopId; S.onboardingDone = false; S.ui.onbStep = 1; S.ui.onbDraft = {}; S.ui.otpAttempts = 0; save(); renderAll(); showBanner('onb-banner', 'info', t('bn_signed_out_on_this_device')); }
+      else if (a === 'sign-out') { await API.auth.logout(); resetIdentityState(); variantsLiveAt = 0; S.onboardingDone = false; S.ui.onbStep = 1; S.ui.onbDraft = {}; S.ui.otpAttempts = 0; save(); renderAll(); showBanner('onb-banner', 'info', t('bn_signed_out_on_this_device')); }
       else if (a === 'reset-demo') { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY + '.bak'); S = window.KASSIST_SEED(); S.ui = { view: 'home', selectedVariant: null, selectedOrder: null, selectedRequest: null, invFilter: 'all', invQuery: '', sortBids: 'price', staffQuery: 'shampoo', onbStep: 1, onbDraft: {}, otpAttempts: 0 }; save(); renderAll(); }
       else if (a === 'native-photo') {
         const N = window.KASSIST_NATIVE;
@@ -2161,8 +2237,41 @@
           }
           throw e;
         }
-        delete S.shopId; // new identity: never inherit the previous shop cache
-        S.ui.onbStep = 2; save(); renderAll();
+        // New identity: never inherit the previous account's role/profile/
+        // shop cache on this device. Server /me (live) decides the role;
+        // the login-screen type pick only stands in offline demo mode.
+        const selectedType = S.ui.onbDraft.atype || 'Retailer';
+        const signedMobile = S.ui.onbDraft.mobile || '';
+        resetIdentityState();
+        S.meMobile = signedMobile;
+        if (selectedType) S.ui.onbDraft.atype = selectedType;
+        let serverRole = null;
+        if (API.live) {
+          try {
+            const me = await API.get('/me');
+            if (me && ['Retailer', 'Supplier', 'Staff'].includes(me.role)) { serverRole = me.role; S.role = me.role; S.roleFromServer = true; }
+            if (me && me.shopIds && me.shopIds[0]) S.shopId = me.shopIds[0];
+          } catch (_e) { /* new user / /me unavailable: onboarding decides below */ }
+        }
+        const enterStaff = serverRole === 'Staff' || (!API.live && selectedType === 'Staff');
+        const returning = serverRole && (serverRole === 'Retailer' || serverRole === 'Supplier') && S.shopId;
+        if (enterStaff) {
+          S.role = 'Staff'; S.onboardingDone = true; S.ui.view = 'staff';
+          const digits = (s) => String(s || '').replace(/\D/g, '').slice(-10);
+          if (!S.memberships.some((x) => digits(x.mobile) && digits(x.mobile) === digits(signedMobile))) {
+            S.memberships = [{ name: 'Staff', mobile: signedMobile || '—', perms: 'Shelf search only', status: 'Active' }];
+          }
+          variantsLiveAt = 0; save(); renderAll();
+          if (API.live) void refreshVariantsLive(true);
+        } else if (returning) {
+          S.onboardingDone = true; S.ui.view = 'home';
+          variantsLiveAt = 0; save(); renderAll();
+          void refreshVariantsLive(true); void refreshMovementsLive(true);
+        } else {
+          if (serverRole) S.ui.onbDraft.atype = serverRole;
+          else if (selectedType === 'Staff') S.ui.onbDraft.atype = 'Retailer';
+          S.ui.onbStep = 2; save(); renderAll();
+        }
       } else if (kind === 'onb-type') {
         const shopname = formVal(form, 'shopname'); const address = formVal(form, 'address');
         if (!shopname) throw err('VALIDATION', t('e_shop_name_is_required_step_2_shop_details'));
@@ -2357,7 +2466,7 @@
     N.onNetworkChange((s) => { const bar = document.getElementById('offline-bar'); if (bar) bar.hidden = s.connected; });
     N.onAppEvent((ev) => {
       if (ev === 'back' && S.onboardingDone && S.ui.view !== 'home') go('home');
-      if (ev === 'state:true' && S.onboardingDone) { void refreshNotificationsLive(); void refreshMovementsLive(true); }
+      if (ev === 'state:true' && S.onboardingDone) { void refreshNotificationsLive(); void refreshMovementsLive(true); void refreshVariantsLive(true); }
     });
     if (S.ui.view === 'more') renderAll();
   }
@@ -2372,10 +2481,10 @@
   // kassist:push-received from the native bridge.
   if (API.live) {
     setInterval(() => {
-      if (document.visibilityState === 'visible' && S.onboardingDone) { void refreshNotificationsLive(); void refreshMovementsLive(); }
+      if (document.visibilityState === 'visible' && S.onboardingDone) { void refreshNotificationsLive(); void refreshMovementsLive(); void refreshVariantsLive(); }
     }, 30000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && S.onboardingDone) { void refreshNotificationsLive(); void refreshMovementsLive(true); }
+      if (document.visibilityState === 'visible' && S.onboardingDone) { void refreshNotificationsLive(); void refreshMovementsLive(true); void refreshVariantsLive(true); }
     });
   }
   window.addEventListener('kassist:push-received', (e) => {

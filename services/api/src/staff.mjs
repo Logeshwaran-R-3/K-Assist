@@ -53,7 +53,17 @@ export async function acceptStaffMembership(repos, { actor, membershipId }, now 
   // Bind-on-accept: when the actor carries a mobile (OTP-proven), it must
   // match the invited mobile; an already-bound userId can only be accepted by them.
   if (actor.mobile && m.mobile && actor.mobile !== m.mobile) throw errors.forbidden('Accepting mobile does not match the invitation');
-  if (m.userId && m.userId !== actor.userId) throw errors.forbidden('Membership is bound to another user');
+  if (m.userId && m.userId !== actor.userId) {
+    // Aurora invites pre-bind user_id to the internal users.id resolved by
+    // mobile at invite time (schema user_id is NOT NULL), which never equals
+    // the actor's Cognito sub. The mobile match above already proves this
+    // actor is the invitee, so allow the bind when the pre-bound row is this
+    // same membership for the invited shop+mobile.
+    const sameRow = actor.mobile && m.mobile === actor.mobile
+      ? await repos.memberships.findByShopMobile(m.shopId, m.mobile).catch(() => null)
+      : null;
+    if (sameRow?.id !== m.id) throw errors.forbidden('Membership is bound to another user');
+  }
   m.userId = actor.userId;
   m.status = 'Active';
   m.updatedAt = now;
