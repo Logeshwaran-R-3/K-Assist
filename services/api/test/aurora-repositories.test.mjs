@@ -129,6 +129,27 @@ test('inventory: failed movement insert rolls back projection (tx boundary)', as
   assert.equal(await fresh.inventory.getProjection(ids.retailerShop, ids.variant), 7);
   assert.equal((await fresh.inventory.listMovements(ids.retailerShop)).length, 1);
 });
+
+test('inventory/catalogue/shelf: slug (non-UUID) variantId rejected as VALIDATION, never reaches Aurora (42804 class)', async () => {
+  const fake = createFakeAuroraClient(loadMigrationsSql());
+  const ids = seedWorld(fake);
+  const repos = createAuroraRepositories(fake);
+  await seededCatalogue(repos, ids);
+  const isValidation = (e) => e.status === 400 && e.code === 'VALIDATION';
+  await assert.rejects(() => repos.inventory.appendMovementRecord({
+    id: repos.inventory.nextId(), shopId: ids.retailerShop, variantId: 'v-oil', delta: 5,
+    type: 'Purchase', source: 'Manual', reason: null, actor: ids.retailerUser, orderId: null,
+    balance: 5, negativeStock: false, at: T1,
+  }), isValidation);
+  await assert.rejects(
+    () => repos.catalogue.shopVariants.set(ids.retailerShop, 'v-oil', { pricePaise: 100, threshold: 1 }),
+    isValidation,
+  );
+  await assert.rejects(
+    () => repos.shelf.put({ shopId: ids.retailerShop, variantId: 'v-oil', location: 'Rack 1 · Shelf 2', rack: 'Rack 1', shelf: 'Shelf 2' }),
+    isValidation,
+  );
+});
 const T5 = '2026-12-18T15:00:00.000Z';
 
 test('procurement: request->bid->edit->select->dispatch->receipt persists and reloads', async () => {
@@ -311,4 +332,17 @@ test('app: mutation idempotency/audit/outbox persist in Aurora; dispatch project
   const fresh = createAuroraRepositories(fake);
   assert.equal((await fresh.payments.listByOrder(order.id)).length, 1);
   assert.equal((await listNotifications(fresh, ids.supplierShop)).length, inbox.length);
+});
+
+test('push tokens: upsert is idempotent on token and persists across instances', async () => {
+  const fake = createFakeAuroraClient(loadMigrationsSql());
+  const ids = seedWorld(fake);
+  const repos = createAuroraRepositories(fake);
+  await repos.pushTokens.upsert({ userId: ids.retailerUser, shopId: ids.retailerShop, token: 'tok-1', platform: 'android' });
+  await repos.pushTokens.upsert({ userId: ids.retailerUser, shopId: ids.retailerShop, token: 'tok-1', platform: 'android' });
+  await repos.pushTokens.upsert({ userId: ids.retailerUser, shopId: ids.retailerShop, token: 'tok-2', platform: 'android' });
+  const fresh = createAuroraRepositories(fake);
+  const rows = await fresh.pushTokens.listByShop(ids.retailerShop);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map((r) => r.token).sort(), ['tok-1', 'tok-2']);
 });

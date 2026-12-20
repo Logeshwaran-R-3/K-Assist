@@ -118,8 +118,13 @@
         });
         storeSession(data);
         return true;
-      } catch (_e) {
-        clearSession();
+      } catch (e) {
+        // P1-D1: only a definitive rejection (4xx auth error) ends the
+        // session. Transient failures (fetch TypeError, 5xx, throttling)
+        // keep tokens so the next call can retry the refresh — a cold
+        // start on a flaky network must not sign the user out.
+        const definitive = e && (e.status === 400 || e.status === 401);
+        if (definitive) clearSession();
         return false;
       } finally {
         refreshFlight = null;
@@ -131,7 +136,9 @@
   async function ensureFreshToken() {
     if (!live) return;
     const exp = Number(localStorage.getItem(KEYS.expiresAt) || 0);
-    if (exp && exp - Date.now() < 30000 && localStorage.getItem(KEYS.refresh)) {
+    // P1-D1: a missing expiry with a refresh token present (interrupted
+    // storeSession) must also attempt recovery, not sail on expired tokens.
+    if ((!exp || exp - Date.now() < 30000) && localStorage.getItem(KEYS.refresh)) {
       await refreshSession();
     }
   }
@@ -277,6 +284,11 @@
         method,
         headers,
         body: body ? JSON.stringify(body) : undefined,
+        // Live reads must never serve stale cached responses (inbox/movement
+        // polls), and a stalled cellular fetch must fail into the retry
+        // path instead of hanging the caller forever.
+        cache: 'no-store',
+        signal: globalThis.AbortSignal?.timeout?.(20000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -293,7 +305,11 @@
       if (e.status === 401 && localStorage.getItem(KEYS.refresh) && await refreshSession()) {
         return attempt();
       }
-      if (e.status === 401) clearSession();
+      // P1-D1: with a refresh token still stored, a failed/too-early
+      // refresh may be transient — keep the session (refreshSession only
+      // cleared it on a definitive rejection). No refresh token = dead
+      // session, clear so the UI returns to sign-in cleanly.
+      if (e.status === 401 && !localStorage.getItem(KEYS.refresh)) clearSession();
       throw e;
     }
   }
@@ -339,9 +355,9 @@
   };
 
   // Push registration (T-160 client): token comes from the native bridge
-  // (Capacitor PushNotifications/FCM). Server-side registration endpoint is
-  // not published yet — callers catch and keep the token local (see
-  // UI_TRACEABILITY.md missing-endpoint list).
+  // (Capacitor PushNotifications/FCM). Server registration lives at
+  // POST /devices/push-tokens (stored per user/shop); actual delivery
+  // additionally needs the operator SNS platform app + google-services.json.
   const push = {
     async registerToken(token, platform = 'android') {
       if (!live || !token) return { skipped: true };

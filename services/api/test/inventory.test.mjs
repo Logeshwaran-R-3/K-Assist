@@ -166,3 +166,19 @@ test('HTTP: owner records Opening, staff helper needs inventoryHelp, reverse + l
   assert.equal((await post('/inventory/reverse', RET, 'inv-7', revBody)).status, 409);
 });
 
+test('HTTP: GET /inventory/latest without variantId returns shop-wide movements newest first (Recent hydration)', async () => {
+  const { handle } = createApp();
+  const post = (path, principal, key, body) => handle({ method: 'POST', path, principal, headers: { 'idempotency-key': key }, body });
+  await post('/inventory/movements', RET, 'lm-1', { shopId: 'shop-1', variantId: 'v-atta', delta: 10, type: 'Opening' });
+  await post('/inventory/movements', RET, 'lm-2', { shopId: 'shop-1', variantId: 'v-oil', delta: 5, type: 'Purchase' });
+  await post('/inventory/movements', RET, 'lm-3', { shopId: 'shop-1', variantId: 'v-atta', delta: -2, type: 'Sale' });
+  const res = await handle({ method: 'GET', path: '/inventory/latest?shopId=shop-1&limit=10', principal: RET, headers: {} });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.movements.length, 3);
+  assert.equal(res.body.movements[0].variantId, 'v-atta');
+  assert.equal(res.body.movements[0].delta, -2);
+  assert.equal(res.body.movements[2].variantId, 'v-atta');
+  assert.equal(res.body.movements[2].delta, 10);
+  assert.ok(res.body.movements[0].id, 'server movement id present for Undo');
+});
+

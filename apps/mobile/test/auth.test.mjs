@@ -59,6 +59,8 @@ function cognitoStub(opts = {}) {
         });
       }
       if (op === 'InitiateAuth' && body.AuthFlow === 'REFRESH_TOKEN_AUTH') {
+        if (opts.refreshMode === 'network') throw new TypeError('Failed to fetch');
+        if (opts.refreshMode === 'definitive') return jsonRes(400, { __type: 'NotAuthorizedException', message: 'Invalid Refresh Token' });
         return jsonRes(200, { AuthenticationResult: { AccessToken: 'at-2', IdToken: 'it-2', ExpiresIn: 3600, TokenType: 'Bearer' } });
       }
       if (op === 'GlobalSignOut') return jsonRes(200, {});
@@ -66,6 +68,7 @@ function cognitoStub(opts = {}) {
     }
     // App API stub: first call 401s (expired token), retry after refresh 200s.
     const authz = (init.headers || {}).Authorization || '';
+    if (!authz) return jsonRes(401, { error: { code: 'UNAUTHORIZED', message: 'no token' } });
     if (authz === 'Bearer it-1') return jsonRes(401, { error: { code: 'UNAUTHORIZED', message: 'expired' } });
     return jsonRes(200, { userId: 'u-1', role: 'Retailer', shopIds: ['shop-1'] });
   };
@@ -182,6 +185,29 @@ test('auth: send() refreshes once on 401, retries with new token, keeps refresh 
   assert.equal(store.get('kassist_token'), 'at-2');
 });
 
+test('auth P1-D1: transient refresh failure (network) keeps the session', async () => {
+  const { fetchImpl } = cognitoStub({ refreshMode: 'network' });
+  const { API, store } = loadApi({ fetchImpl });
+  await API.auth.requestOtp('9876543210');
+  await API.auth.verifyOtp('654321');
+  store.set('kassist_token_expires_at', String(Date.now() - 1000)); // expired access token
+  await assert.rejects(() => API.get('/me'), (e) => e.status === 401);
+  assert.equal(store.get('kassist_refresh_token'), 'rt-1', 'refresh token survives a transient failure');
+  assert.equal(store.get('kassist_id_token'), 'it-1', 'session tokens are not cleared on network errors');
+  assert.equal(API.auth.isSignedIn(), true);
+});
+
+test('auth P1-D1: definitive refresh rejection (400) clears the session', async () => {
+  const { fetchImpl } = cognitoStub({ refreshMode: 'definitive' });
+  const { API, store } = loadApi({ fetchImpl });
+  await API.auth.requestOtp('9876543210');
+  await API.auth.verifyOtp('654321');
+  store.set('kassist_token_expires_at', String(Date.now() - 1000));
+  await assert.rejects(() => API.get('/me'), (e) => e.status === 401);
+  assert.equal(store.get('kassist_refresh_token'), undefined, 'definitive rejection clears stored tokens');
+  assert.equal(API.auth.isSignedIn(), false);
+});
+
 test('auth: logout calls GlobalSignOut and clears stored session', async () => {
   const { calls, fetchImpl } = cognitoStub();
   const { API, store } = loadApi({ fetchImpl });
@@ -228,5 +254,5 @@ test('app.js onboarding wires live auth + verification endpoint, demo hint live-
   assert.ok(app.includes('evaluateShopVerification(d)'), 'demo verification path must remain');
   // Demo hint shows in demo mode AND dev demoAuth mode; hidden only for
   // real-SMS live mode (Batch 3).
-  assert.ok(app.includes("API.live && !API.demoAuth ? '' : '<div class=\"hint\">Demo code:"), 'demo hint must be hidden only in real-SMS live mode');
+  assert.ok(app.includes("API.live && !API.demoAuth ? '' :") && app.includes("t('demo')"), 'demo hint must be hidden only in real-SMS live mode');
 });

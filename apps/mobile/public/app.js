@@ -28,7 +28,9 @@
   };
   const flagOf = (v) => (v.qty <= 0 ? 'out' : v.qty <= v.threshold ? 'low' : 'ok');
   const variant = (id) => S.variants.find((v) => v.id === id);
-  const byName = (id) => (variant(id) || {}).name || id;
+  const vname = (v) => (S.lang === 'ta' && v && v.nameTa) ? v.nameTa : (v ? v.name : '');
+  const byName = (id) => { const v = variant(id); if (v) return vname(v); const s = (window.KASSIST_TA_BY_ID || {})[id]; return s ? (S.lang === 'ta' ? s.nameTa : s.name) : id; };
+  const reqTitle = (r) => { const v = r.variantId && variant(r.variantId); if (v) return `${vname(v)} ×${r.qty}`; if (S.lang === 'ta') { const core = String(r.title || '').replace(/\s*×\d+$/, ''); const ta = (window.KASSIST_TA_NAMES || {})[core] || (window.KASSIST_TA_NAMES || {})[core.replace(/^AppDrive /, '')]; if (ta) return `${ta} ×${r.qty}`; } return r.title; };
   const t = (k) => (window.KASSIST_STRINGS[S.lang] && window.KASSIST_STRINGS[S.lang][k]) || window.KASSIST_STRINGS.en[k] || k;
   const outstanding = (o) => o.committed - o.receivedCum - o.cancelledCum;
   const currentPayable = (o) => o.basisPaise + o.adjustments.reduce((a, x) => a + x.deltaPaise, 0);
@@ -37,14 +39,26 @@
   const myParty = () => (S.role === 'Supplier' ? 'Sri Lakshmi Traders' : 'Meenakshi Stores');
 
   let S;
-  try { S = JSON.parse(localStorage.getItem(LS_KEY)) || window.KASSIST_SEED(); }
-  catch { S = window.KASSIST_SEED(); }
+  // P1-D1 (state loss): a force-stop mid-save can truncate the stored JSON;
+  // fall back to the previous good snapshot (.bak) before reseeding.
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    try { S = raw ? JSON.parse(raw) : null; } catch { S = null; }
+    if (!S) { const bak = localStorage.getItem(LS_KEY + '.bak'); if (bak) S = JSON.parse(bak); }
+    S = S || window.KASSIST_SEED();
+  } catch { S = window.KASSIST_SEED(); }
   S.ui = S.ui || { view: 'home', selectedVariant: null, selectedOrder: null, selectedRequest: null, invFilter: 'all', invQuery: '', sortBids: 'price', staffQuery: 'shampoo', onbStep: 1, onbDraft: {}, otpAttempts: 0 };
   S.deliveryPersons = S.deliveryPersons || [
     { name: 'Ramesh K.', mobile: '+91 98430 77665', vehicleNo: 'TN 59 AB 4821' },
     { name: 'Murugan S.', mobile: '+91 97510 33448', vehicleNo: 'TN 58 C 9130' },
   ];
-  function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch { /* private mode */ } }
+  function save() {
+    try {
+      const prev = localStorage.getItem(LS_KEY);
+      if (prev) localStorage.setItem(LS_KEY + '.bak', prev);
+      localStorage.setItem(LS_KEY, JSON.stringify(S));
+    } catch { /* private mode */ }
+  }
   let seq = 100;
   const uid = (p) => p + '-' + (++seq) + '-' + Date.now().toString(36);
 
@@ -66,11 +80,11 @@
         const refs = p.items.map((it) => {
           const neg = variant(it.variantId).qty - it.qty < 0;
           const m = addMovement(it.variantId, -it.qty, 'Sale', p.source || 'VoiceSale', neg ? 'Recorded with negative stock (override)' : null);
-          if (neg) notify('Negative stock recorded', `${byName(it.variantId)} went below zero. It is flagged for reconciliation.`, 'out');
+          if (neg) notify(t('m_negative_stock_recorded'), `${byName(it.variantId)} went below zero. It is flagged for reconciliation.`, 'out');
           return m.id;
         });
         const v0 = variant(p.items[0].variantId);
-        if (v0 && flagOf(v0) !== 'ok') notify(`Low stock: ${v0.name}`, `Now ${v0.qty} left (alert at ${v0.threshold}).`, 'low');
+        if (v0 && flagOf(v0) !== 'ok') notify(`${t('low_title')}: ${vname(v0)}`, `${t('x_now')} ${v0.qty} ${t('x_left')} (${t('alert_at')} ${v0.threshold}).`, 'low');
         return { refs };
       }
       case 'inventory.add': {
@@ -80,22 +94,22 @@
       case 'inventory.reverse': {
         const orig = S.movements.find((m) => m.id === p.movementId);
         if (!orig) throw err('NOT_FOUND', `No movement ${p.movementId}.`);
-        if (S.movements.some((x) => x.reverses === orig.id)) throw err('INVALID_TRANSITION', 'This movement is already reversed.');
+        if (S.movements.some((x) => x.reverses === orig.id)) throw err('INVALID_TRANSITION', t('e_this_movement_is_already_reversed'));
         const m = addMovement(orig.variantId, -orig.delta, 'Reversal', 'Correction', p.reason);
         m.reverses = orig.id; orig.reversedBy = m.id; return { ref: m.id };
       }
       case 'inventory.redo': {
         // Redo of an Undo: compensating movement against the head reversal.
         const rev = S.movements.find((m) => m.id === p.movementId);
-        if (!rev || rev.type !== 'Reversal') throw err('VALIDATION', 'Redo needs a reversal movement.');
-        if (S.movements.some((x) => x.reverses === rev.id)) throw err('INVALID_TRANSITION', 'This reversal was already redone.');
+        if (!rev || rev.type !== 'Reversal') throw err('VALIDATION', t('e_redo_needs_a_reversal_movement'));
+        if (S.movements.some((x) => x.reverses === rev.id)) throw err('INVALID_TRANSITION', t('e_this_reversal_was_already_redone'));
         const m = addMovement(rev.variantId, -rev.delta, 'Reversal', 'Correction', p.reason || 'Redo of undone transaction');
         m.reverses = rev.id; rev.reversedBy = m.id; return { ref: m.id };
       }
       case 'inventory.reconcile': {
         const v = variant(p.variantId); const delta = p.counted - v.qty;
         if (!delta) return { ref: 'no-change' };
-        const m = addMovement(p.variantId, delta, 'Adjustment', 'Reconciliation', `Physical count ${p.counted} vs system ${v.qty - delta}`);
+        const m = addMovement(p.variantId, delta, t('adjustment'), 'Reconciliation', `Physical count ${p.counted} vs system ${v.qty - delta}`);
         return { ref: m.id };
       }
       case 'variant.update': {
@@ -107,33 +121,34 @@
       }
       case 'proposal.submit': {
         // New item saves straight to stock (no approval queue).
-        const v = { id: uid('v-new'), name: p.name, brand: '—', pack: p.pack || '—', pricePaise: p.pricePaise ?? null, threshold: p.threshold ?? 0, qty: 0, shelf: p.shelf || '—', aliases: p.alias ? [p.alias] : [], provisional: false, sold7: 0, sold30: 0 };
+        const nameTa = (p.nameTa || '').trim();
+        const v = { id: uid('v-new'), name: p.name, nameTa, brand: '—', pack: p.pack || '—', pricePaise: p.pricePaise ?? null, threshold: p.threshold ?? 0, qty: 0, shelf: p.shelf || '—', aliases: [p.alias, nameTa].filter(Boolean), provisional: false, sold7: 0, sold30: 0 };
         S.variants.push(v);
-        if (p.qty > 0) addMovement(v.id, p.qty, 'Opening', 'ManualInit', 'New item');
+        if (p.qty > 0) addMovement(v.id, p.qty, 'Opening', 'ManualInit', t('new_item'));
         return { ref: v.id };
       }
       case 'request.publish': {
         const items = (p.items && p.items.length ? p.items : [{ variantId: p.variantId, qty: p.qty }]).filter((it) => it.variantId && it.qty > 0);
-        if (!items.length) throw err('VALIDATION', 'Add at least one item with quantity.');
+        if (!items.length) throw err('VALIDATION', t('e_add_at_least_one_item_with_quantity'));
         for (const it of items) {
           const v = variant(it.variantId);
-          if (!v || v.provisional) throw err('PROVISIONAL_BLOCKED', 'Your own listing cannot be bid on until it is mapped to a catalogue product.');
+          if (!v || v.provisional) throw err('PROVISIONAL_BLOCKED', t('e_your_own_listing_cannot_be_bid_on_until_it_is_mapped_to_a_catalogue_product'));
         }
         const first = items[0]; const v0 = variant(first.variantId);
         const closesAtIso = p.closesAt || new Date(Date.now() + (p.windowHours || 24) * 3600e3).toISOString();
         const title = items.length === 1 ? `${v0.name} ×${first.qty}` : `${v0.name} ×${first.qty} +${items.length - 1} more`;
         const r = { id: 'REQ-' + (234 + S.requests.length), title, variantId: first.variantId, qty: first.qty, items, urgency: p.urgency, status: 'Open', round: 1, bidDeadline: closesAtIso, acceptDeadline: new Date(Date.parse(closesAtIso) + 24 * 3600e3).toISOString(), area: 'Madurai · 12 km', mine: true, bids: [] };
-        S.requests.unshift(r); notify('Request published', `${r.title} is open for bids to eligible suppliers near Madurai.`, 'info');
+        S.requests.unshift(r); notify(t('m_request_published'), `${r.title} is open for bids to eligible suppliers near Madurai.`, 'info');
         return { ref: r.id };
       }
       case 'request.followup': {
         const r0 = S.requests.find((x) => x.id === p.requestId); const b = r0 && r0.bids.find((x) => x.id === p.bidId);
-        if (!r0 || !b) throw err('VALIDATION', 'Bid not found for follow-up.');
+        if (!r0 || !b) throw err('VALIDATION', t('e_bid_not_found_for_follow_up'));
         const rem = r0.qty - b.avail;
-        if (rem <= 0) throw err('VALIDATION', 'This bid already covers the full quantity.');
+        if (rem <= 0) throw err('VALIDATION', t('e_this_bid_already_covers_the_full_quantity'));
         const closesAtIso = p.closesAt || new Date(Date.now() + 24 * 3600e3).toISOString();
         const r = { id: 'REQ-' + (234 + S.requests.length), title: `${variant(r0.variantId).name} ×${rem}`, variantId: r0.variantId, qty: rem, items: [{ variantId: r0.variantId, qty: rem }], urgency: r0.urgency, status: 'Open', round: 1, bidDeadline: closesAtIso, acceptDeadline: new Date(Date.parse(closesAtIso) + 24 * 3600e3).toISOString(), area: r0.area, mine: true, bids: [] };
-        S.requests.unshift(r); notify('Request published', `${r.title} is open for bids to eligible suppliers near Madurai.`, 'info');
+        S.requests.unshift(r); notify(t('m_request_published'), `${r.title} is open for bids to eligible suppliers near Madurai.`, 'info');
         return { ref: r.id };
       }
       case 'bid.select': {
@@ -141,7 +156,7 @@
         const committed = p.mode === 'accept-available' ? b.avail : r.qty;
         const o = { id: 'ORD-' + (1045 + S.orders.length), supplier: b.supplier, retailer: 'Meenakshi Stores', status: 'Pending Supplier Acceptance', variantId: r.variantId, committed, unitPaise: b.unitPaise, dispatchedCum: 0, receivedCum: 0, cancelledCum: 0, extraFlag: false, basisPaise: committed * b.unitPaise, adjustments: [], createdAt: new Date().toISOString(), acceptBy: r.acceptDeadline, deliveryRef: '', deliveryAddress: S.shop.address || '', payments: [], discrepancies: [], timeline: [{ to: 'Pending Supplier Acceptance', actor: 'System', at: new Date().toISOString(), note: `Bid v${b.version} frozen — ${rs(b.unitPaise)}/unit${p.mode === 'accept-available' ? ` · shortfall ${r.qty - b.avail} not ordered from this supplier` : ''}` }] };
         S.orders.unshift(o); r.status = 'Ordered';
-        notify('Order created: ' + o.id, `${b.supplier} · ${committed} units. Waiting for supplier.`, 'info');
+        notify(t('m_order_created') + o.id, `${b.supplier} · ${committed} units. Waiting for supplier.`, 'info');
         return { ref: o.id };
       }
       case 'request.rerun': { const r = S.requests.find((x) => x.id === p.requestId); r.round += 1; r.status = 'Open'; r.bids = []; r.bidDeadline = new Date(Date.now() + 24 * 3600e3).toISOString(); return { ref: r.id }; }
@@ -157,7 +172,7 @@
       case 'supplier.bid.withdraw': { const r = S.requests.find((x) => x.id === p.requestId); r.bids = r.bids.filter((b) => b.id !== p.bidId); return { ref: p.requestId }; }
       case 'order.transition': {
         const o = S.orders.find((x) => x.id === p.orderId);
-        if (p.action === 'supplier-cancel' && !p.reason) throw err('VALIDATION', 'A cancellation reason is required.');
+        if (p.action === 'supplier-cancel' && !p.reason) throw err('VALIDATION', t('e_a_cancellation_reason_is_required'));
         if (p.action === 'accept') { o.status = 'Accepted'; o.timeline.push({ to: 'Accepted', actor: o.supplier, at: new Date().toISOString(), note: 'Precise delivery location now shared for this order' }); }
         if (p.action === 'reject') { o.status = 'Rejected by Supplier'; o.timeline.push({ to: 'Rejected by Supplier', actor: o.supplier, at: new Date().toISOString(), note: p.reason || '' }); }
         if (p.action === 'supplier-cancel') { const rem = outstanding(o); o.cancelledCum += rem; o.status = o.receivedCum > 0 ? 'Partially Received' : 'Cancelled by Supplier'; o.timeline.push({ to: o.status, actor: o.supplier, at: new Date().toISOString(), note: 'Reason: ' + p.reason + ` · remaining ${rem} cancelled` }); }
@@ -173,7 +188,7 @@
         o.dispatchedCum += p.qty; o.status = o.receivedCum > 0 ? 'Partially Received' : 'Dispatched';
         o.deliveryRef = 'DISP-' + (92 + S.orders.length) + ` · ${o.dispatchedCum} dispatched`;
         o.timeline.push({ to: 'Dispatched', actor: o.supplier, at: new Date().toISOString(), note: `Sent ${p.qty}${p.delay ? ' · ' + p.delay : ''}` });
-        notify('Dispatched: ' + o.id, `${p.qty} units sent.`, 'info');
+        notify(t('m_dispatched') + o.id, `${p.qty} units sent.`, 'info');
         return { ref: o.id };
       }
       case 'receipt.confirm': {
@@ -182,12 +197,12 @@
         const m = addMovement(o.variantId, p.qty, 'VerifiedReceipt', 'DeliveryReceipt', `Receipt on ${o.id}${p.extra ? ' · extra qty flagged' : ''}`);
         o.status = outstanding(o) === 0 ? 'Received in Full' : 'Partially Received';
         o.timeline.push({ to: o.status, actor: o.retailer, at: new Date().toISOString(), note: `Receipt confirmed: ${p.qty} verified · stock +${p.qty} (movement ${m.id})` });
-        notify('Receipt confirmed: ' + o.id, `${p.qty} units added to stock. ${outstanding(o)} still outstanding.`, 'ok');
+        notify(t('m_receipt_confirmed') + o.id, `${p.qty} ${t('x_units_added')} ${outstanding(o)} ${t('x_still_outstanding')}`, 'ok');
         return { ref: m.id, movementId: m.id };
       }
       case 'discrepancy.report': { const o = S.orders.find((x) => x.id === p.orderId); o.discrepancies.unshift({ id: uid('DSC'), type: p.dtype, qty: p.qty, status: 'Open', expected: p.expected, received: p.received, comment: p.comment, at: new Date().toISOString(), photos: p.photos || 0, thread: [{ by: myParty(), at: new Date().toISOString(), text: `Reported: ${p.dtype} — ${p.comment}` }] }); return { ref: o.id }; }
       case 'discrepancy.respond': { const o = S.orders.find((x) => x.id === p.orderId); const d = o.discrepancies.find((x) => x.id === p.discId); d.thread.push({ by: myParty(), at: new Date().toISOString(), text: p.text }); d.status = p.resolve ? 'Resolved' : 'Responded'; if (p.resolve) d.thread.push({ by: 'System', at: new Date().toISOString(), text: 'Remedy recorded. Replacement stock needs a new receipt confirmation.' }); return { ref: d.id }; }
-      case 'payment.record': { const o = S.orders.find((x) => x.id === p.orderId); const pay = { id: uid('pay'), amountPaise: p.amountPaise, mode: p.mode, status: 'Recorded', recordedBy: myParty(), at: new Date().toISOString(), ref: p.ref || '' }; o.payments.push(pay); notify('Payment recorded: ' + o.id, `${rs(p.amountPaise)} ${p.mode} recorded. It counts toward settlement only after acknowledgement.`, 'pay'); return { ref: pay.id }; }
+      case 'payment.record': { const o = S.orders.find((x) => x.id === p.orderId); const pay = { id: uid('pay'), amountPaise: p.amountPaise, mode: p.mode, status: 'Recorded', recordedBy: myParty(), at: new Date().toISOString(), ref: p.ref || '' }; o.payments.push(pay); notify(t('m_payment_recorded') + o.id, `${rs(p.amountPaise)} ${p.mode} recorded. It counts toward settlement only after acknowledgement.`, 'pay'); return { ref: pay.id }; }
       case 'payment.act': { const o = S.orders.find((x) => x.id === p.orderId); const pay = o.payments.find((x) => x.id === p.paymentId); pay.status = p.action === 'ack' ? 'Acknowledged' : 'Disputed'; if (p.reason) pay.disputeReason = p.reason; return { ref: pay.id }; }
       case 'review.submit': { const o = S.orders.find((x) => x.id === p.orderId); o.review = p; notify(`New review: ${o.id}`, `${myParty()} rated ★${p.overall}${p.comment ? ` — ${p.comment}` : ''}`, 'ok'); return { ref: o.id }; }
       case 'ocr.confirm': {
@@ -197,7 +212,7 @@
       case 'membership.invite': { if (!S.memberships.some((m) => m.mobile === p.mobile)) S.memberships.push({ name: p.name || 'New staff', mobile: p.mobile, perms: p.perms || 'Shelf search only', status: 'Invited' }); return { ref: p.mobile }; }
       case 'deliveryPerson.add': { if (!S.deliveryPersons.some((d) => d.mobile === p.mobile)) S.deliveryPersons.push({ name: p.name, mobile: p.mobile, vehicleNo: p.vehicleNo }); return { ref: p.mobile }; }
       case 'supplier.update': { Object.assign(S.supplier, p); S.supplier.updatedAt = new Date().toISOString(); return { ref: 'supplier' }; }
-      default: throw err('UNKNOWN_COMMIT', 'Unknown commit ' + type);
+      default: throw err('UNKNOWN_COMMIT', t('e_unknown_commit') + type);
     }
   }
 
@@ -227,7 +242,8 @@
       case 'sale.confirm': {
         const refs = [];
         for (let i = 0; i < p.items.length; i++) {
-          const m = await post('/inventory/movements', moveBody(p.items[i].variantId, -p.items[i].qty, 'Sale', 'Voice sale'), `${key}-${i}`);
+          const m = await post('/inventory/movements', moveBody(await resolveLiveVariantId(p.items[i].variantId), -p.items[i].qty, 'Sale', t('voice_sale')), `${key}-${i}`);
+          mirrorLiveMovement(m);
             refs.push(m.id || `${key}-${i}`);
         }
         return { refs };
@@ -235,24 +251,28 @@
       case 'ocr.confirm': {
         const refs = [];
         for (let i = 0; i < p.lines.length; i++) {
-          const m = await post('/inventory/movements', moveBody(p.lines[i].variantId, p.lines[i].qty, p.purpose === 'OpeningInit' ? 'Opening' : 'Purchase', 'Register photo review'), `${key}-${i}`);
+          const m = await post('/inventory/movements', moveBody(await resolveLiveVariantId(p.lines[i].variantId), p.lines[i].qty, p.purpose === 'OpeningInit' ? 'Opening' : 'Purchase', 'Register photo review'), `${key}-${i}`);
+          mirrorLiveMovement(m);
           refs.push(m.id || `${key}-${i}`);
         }
         return { refs };
       }
-      case 'inventory.add': return post('/inventory/movements', moveBody(p.variantId, p.qty, p.kind, p.note));
-      case 'inventory.reverse': return post('/inventory/reverse', { movementId: p.movementId, reason: p.reason });
+      case 'inventory.add': { const r = await post('/inventory/movements', moveBody(await resolveLiveVariantId(p.variantId), p.qty, p.kind, p.note)); mirrorLiveMovement(r); return r; }
+      case 'inventory.reverse': { const r = await post('/inventory/reverse', { movementId: p.movementId, reason: p.reason }); mirrorLiveMovement(r); return r; }
       case 'inventory.redo': {
         const rev = S.movements.find((m) => m.id === p.movementId);
-        if (!rev) throw err('VALIDATION', 'Redo needs the original reversal in local history.');
-        return post('/inventory/movements', moveBody(rev.variantId, -rev.delta, 'Adjustment', p.reason || 'Redo of undone transaction'));
+        if (!rev) throw err('VALIDATION', t('e_redo_needs_the_original_reversal_in_local_history'));
+        const r = await post('/inventory/movements', moveBody(await resolveLiveVariantId(rev.variantId), -rev.delta, t('adjustment'), p.reason || 'Redo of undone transaction'));
+        mirrorLiveMovement(r);
+        return r;
       }
-      case 'inventory.reconcile': return post('/inventory/reconciliation', { shopId: shopIdRef || undefined, lines: [{ variantId: p.variantId, countedQty: p.counted }] });
+      case 'inventory.reconcile': return post('/inventory/reconciliation', { shopId: shopIdRef || undefined, lines: [{ variantId: await resolveLiveVariantId(p.variantId), countedQty: p.counted }] });
       case 'variant.update': {
-        const out = await post('/shop-variants', { shopId: shopIdRef || undefined, variantId: p.variantId, pricePaise: p.pricePaise, threshold: p.threshold });
+        const vid = await resolveLiveVariantId(p.variantId);
+        const out = await post('/shop-variants', { shopId: shopIdRef || undefined, variantId: vid, pricePaise: p.pricePaise, threshold: p.threshold });
         if (p.shelf) {
           const parts = String(p.shelf).split('·').map((s) => s.trim()).filter(Boolean);
-          await post('/shelf-locations', { shopId: shopIdRef || undefined, variantId: p.variantId, rack: parts[0] || undefined, shelf: parts[1] || parts[0] || undefined, location: p.shelf }, `${key}-shelf`);
+          await post('/shelf-locations', { shopId: shopIdRef || undefined, variantId: vid, rack: parts[0] || undefined, shelf: parts[1] || parts[0] || undefined, location: p.shelf }, `${key}-shelf`);
         }
         return out;
       }
@@ -266,21 +286,23 @@
           if (m && m[1].trim()) { pname = m[1].trim(); packSize = Number(m[2]); packUnit = (m[3] || 'unit').toLowerCase(); }
           else { packSize = packSize ?? 1; packUnit = packUnit ?? 'unit'; }
         }
-        const v = await post('/catalogue/proposals', { shopId: shopIdRef || undefined, name: pname, packSize, packUnit, brand: p.brand });
-        if (p.qty > 0 && v.id) await post('/inventory/movements', moveBody(v.id, p.qty, 'Opening', 'New item'), `${key}-open`);
+        const v = await post('/catalogue/proposals', { shopId: shopIdRef || undefined, name: pname, packSize, packUnit, brand: p.brand, nameTa: p.nameTa || undefined });
+        if (p.qty > 0 && v.id) mirrorLiveMovement(await post('/inventory/movements', moveBody(v.id, p.qty, 'Opening', t('new_item')), `${key}-open`));
         if (v.id && (p.pricePaise != null || p.threshold)) {
           try { await post('/shop-variants', { shopId: shopIdRef || undefined, variantId: v.id, pricePaise: p.pricePaise ?? undefined, threshold: p.threshold ?? undefined }, `${key}-price`); } catch (_e) { /* best-effort price/threshold */ }
         }
         // Mirror the server variant locally (real UUID, provisional per
         // FR-CAT-007) so Stock/Buy pickers never offer seed-only ids live.
         if (v.id) {
-          S.variants.push({ id: v.id, name: p.name, brand: p.brand || '—', pack: `${packSize} ${packUnit}`, pricePaise: p.pricePaise ?? null, threshold: p.threshold ?? 0, qty: p.qty || 0, shelf: p.shelf || '—', aliases: [], provisional: true, sold7: 0, sold30: 0 });
+          S.variants.push({ id: v.id, name: p.name, nameTa: p.nameTa || '', brand: p.brand || '—', pack: `${packSize} ${packUnit}`, pricePaise: p.pricePaise ?? null, threshold: p.threshold ?? 0, qty: p.qty || 0, shelf: p.shelf || '—', aliases: p.nameTa ? [p.nameTa] : [], provisional: true, sold7: 0, sold30: 0 });
           save();
         }
         return { ref: v.id, ...v };
       }
       case 'request.publish': {
-        const items = (p.items && p.items.length ? p.items : [{ variantId: p.variantId, qty: p.qty }]);
+        const rawItems = (p.items && p.items.length ? p.items : [{ variantId: p.variantId, qty: p.qty }]);
+        const items = [];
+        for (const it of rawItems) items.push({ ...it, variantId: await resolveLiveVariantId(it.variantId) });
         // Dev fallback: shops onboarded without captured GPS have no coords;
         // the seed/demo world is Madurai. Production path is onboarding
         // geolocate (onb-geolocate -> shop lat/lng -> shopPoint()).
@@ -406,16 +428,29 @@
         // every UI recording. Parties are stored on the local order at
         // bid.select time (or fall back to the caller's own shop).
         const o = S.orders.find((x) => x.id === p.orderId);
-        return post('/payments', {
+        const pay = await post('/payments', {
           orderId: p.orderId,
           fromShopId: (o && o.retailerShopId) || shopIdRef || undefined,
           toShopId: (o && o.supplierShopId) || undefined,
           amountPaise: p.amountPaise, method: p.mode, note: p.ref || undefined,
         });
+        if (o && pay) {
+          o.payments.push({ id: pay.id, amountPaise: pay.amountPaise ?? p.amountPaise, mode: pay.method ?? p.mode, status: pay.status || 'Recorded', recordedBy: myParty(), at: pay.recordedAt || new Date().toISOString(), ref: p.ref || '' });
+          save();
+        }
+        return pay;
       }
-      case 'payment.act': return p.action === 'ack'
-        ? post('/payments/acknowledge', { paymentId: p.paymentId })
-        : post('/payments/dispute', { paymentId: p.paymentId, reason: p.reason || undefined });
+      case 'payment.act': {
+        const res = await post(p.action === 'ack' ? '/payments/acknowledge' : '/payments/dispute', { paymentId: p.paymentId, reason: p.reason || undefined });
+        const o = S.orders.find((x) => (x.payments || []).some((pay) => pay.id === p.paymentId));
+        const pay = o && o.payments.find((x) => x.id === p.paymentId);
+        if (pay) {
+          pay.status = (res && res.status) || (p.action === 'ack' ? 'Acknowledged' : 'Disputed');
+          if (p.action === 'dispute') pay.disputeReason = p.reason;
+          save();
+        }
+        return res;
+      }
       case 'review.submit': return post('/reviews', { orderId: p.orderId, ratings: p.ratings, comment: p.comment });
       case 'membership.invite': return post('/staff/invite', { shopId: shopIdRef || undefined, mobile: p.mobile, name: p.name, perms: p.perms });
       case 'supplier.update': {
@@ -455,8 +490,8 @@
   // Live catalogue read (Batch 3): replace seed variants with the shop's
   // server variants (real UUIDs) so Stock/Buy pickers post ids the API knows.
   let variantsLiveAt = 0;
-  async function refreshVariantsLive() {
-    if (!API.live || Date.now() - variantsLiveAt < 30000) return;
+  async function refreshVariantsLive(force = false) {
+    if (!API.live || (!force && Date.now() - variantsLiveAt < 30000)) return;
     variantsLiveAt = Date.now();
     const shopId = await ensureShopId();
     if (!shopId) return;
@@ -464,18 +499,77 @@
       const data = await API.get(`/shops/${encodeURIComponent(shopId)}/variants`);
       const rows = data.variants || [];
       if (!rows.length) return;
-      const mapped = rows.map((r) => ({
-        id: r.variantId, name: r.name, brand: r.brand || '—', pack: r.pack || '—',
-        pricePaise: r.pricePaise ?? null, threshold: r.threshold ?? 0, qty: r.qty ?? 0,
-        shelf: '—', aliases: [], provisional: !!r.provisional, sold7: 0, sold30: 0,
-      }));
+      const oldById = {}; for (const v0 of S.variants) oldById[v0.id] = v0;
+      const mapped = rows.map((r) => {
+        const nameTa = r.nameTa || (window.KASSIST_TA_NAMES || {})[r.name] || (window.KASSIST_TA_NAMES || {})[String(r.name || '').replace(/^AppDrive /, '')] || (oldById[r.variantId] && oldById[r.variantId].nameTa) || '';
+        return {
+          id: r.variantId, name: r.name, nameTa, brand: r.brand || '—', pack: r.pack || '—',
+          pricePaise: r.pricePaise ?? null, threshold: r.threshold ?? 0, qty: r.qty ?? 0,
+          shelf: '—', aliases: nameTa ? [nameTa] : [], provisional: !!r.provisional, sold7: 0, sold30: 0,
+        };
+      });
       const ids = new Set(mapped.map((v) => v.id));
       if (S.ui.reqLines) for (const ln of S.ui.reqLines) if (!ids.has(ln.variantId)) ln.variantId = (mapped.find((v) => !v.provisional) || mapped[0] || {}).id || ln.variantId;
-      const fingerprint = (list) => list.map((v) => `${v.id}:${v.qty}`).join(',');
+      const fingerprint = (list) => list.map((v) => `${v.id}:${v.qty}:${v.nameTa || ''}`).join(',');
       if (fingerprint(mapped) !== fingerprint(S.variants)) {
         S.variants = mapped; save(); renderAll();
       }
     } catch (_e) { /* keep local catalogue view */ }
+  }
+  const UUID_SHAPE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  // Live mutations must post server catalogue UUIDs. Seed/demo variant ids
+  // are slugs (v-oil); posting one makes Aurora reject the insert
+  // (variant_id is uuid -> 42804). Bridge: force-refresh the catalogue and
+  // map the seed variant to its server row by name; never guess.
+  async function resolveLiveVariantId(variantId) {
+    if (!variantId || UUID_SHAPE_RE.test(variantId)) return variantId;
+    const seed = variant(variantId);
+    await refreshVariantsLive(true);
+    const norm = (s) => String(s || '').trim().toLowerCase();
+    const seedFull = seed ? norm(`${seed.name} ${seed.pack || ''}`) : '';
+    const hits = seed ? S.variants.filter((v) => UUID_SHAPE_RE.test(v.id)
+      && (norm(v.name) === norm(seed.name) || norm(v.name) === seedFull || norm(`${v.name} ${v.pack || ''}`) === seedFull)) : [];
+    if (hits.length === 1) return hits[0].id;
+    throw err('VALIDATION', seed ? `Item "${seed.name}" is not in the server catalogue yet — open Stock once so it loads, then retry.` : 'Item catalogue still loading — open Stock once, then retry.');
+  }
+  // Live movement mirror: server-confirmed movements land in Recent with
+  // their real ids (so Undo/Redo hit the backend) and the variant qty
+  // follows the server balance. Demo mode uses addMovement instead.
+  function mirrorLiveMovement(res) {
+    if (!res || !res.id || !res.variantId) return;
+    const m = {
+      id: res.id, variantId: res.variantId, delta: Number(res.delta) || 0,
+      type: res.type || 'Purchase', source: res.source || 'Manual', actor: res.actor || '',
+      at: res.at || new Date().toISOString(), balance: res.balance ?? null,
+      reason: res.reason || null, reverses: res.reverses || undefined, reversedBy: undefined,
+    };
+    const ix = S.movements.findIndex((x) => x.id === m.id);
+    if (ix >= 0) S.movements[ix] = m; else S.movements.unshift(m);
+    const v = variant(m.variantId);
+    if (v && m.balance != null) v.qty = m.balance;
+    save();
+  }
+  // Recent hydration: shop-wide server movements replace the local list so
+  // sales from any device/session appear (and Undo targets real ids).
+  let movementsLiveAt = 0;
+  async function refreshMovementsLive(force = false) {
+    if (!API.live || (!force && Date.now() - movementsLiveAt < 30000)) return;
+    movementsLiveAt = Date.now();
+    const shopId = await ensureShopId();
+    if (!shopId) return;
+    try {
+      const data = await API.get(`/inventory/latest?shopId=${encodeURIComponent(shopId)}&limit=30`);
+      const rows = data.movements || [];
+      if (!rows.length) return;
+      S.movements = rows.map((m) => ({
+        id: m.id, variantId: m.variantId, delta: Number(m.delta) || 0, type: m.type,
+        source: m.source || '', actor: m.actor || '', at: m.at || new Date().toISOString(),
+        balance: m.balance ?? 0, reason: m.reason || null,
+        reverses: m.reverses || undefined, reversedBy: m.reversedBy || undefined,
+      }));
+      save();
+      if (S.ui.view === 'home') renderAll();
+    } catch (_e) { /* keep local movements */ }
   }
   // Live supplier inbox (Batch 3): server Open requests merged over local
   // rows, preserving locally appended bids/orders context by id.
@@ -505,6 +599,118 @@
       if (S.role === 'Supplier') renderAll();
     } catch (_e) { /* keep local request list */ }
   }
+  // P1-D2: retailer bid visibility across sessions — fetch server bid cards
+  // when a request is opened and merge them over local bids (local party
+  // names/ratings win; server ids/qty/prices are authoritative).
+  const bidCardsLiveAt = new Map();
+  async function refreshBidCardsLive(requestId) {
+    if (!API.live || !requestId) return;
+    if (Date.now() - (bidCardsLiveAt.get(requestId) || 0) < 30000) return;
+    bidCardsLiveAt.set(requestId, Date.now());
+    try {
+      const data = await API.get(`/bid-cards?requestId=${encodeURIComponent(requestId)}`);
+      const req = S.requests.find((r) => r.id === requestId);
+      if (!req) return;
+      const byId = new Map((req.bids || []).map((b) => [b.id, b]));
+      req.bids = (data.cards || []).map((c) => {
+        const local = byId.get(c.bidId);
+        const it = (c.items && c.items[0]) || {};
+        return {
+          id: c.bidId,
+          supplier: (local && local.supplier) || c.supplierName || 'Supplier',
+          rating: local ? local.rating : (c.rating?.avgOverall ?? null),
+          ratingCount: local ? local.ratingCount : (c.rating?.publishedReviewCount ?? 0),
+          fulfilled: local ? local.fulfilled : 'Supplier',
+          avail: it.availableQty ?? (local && local.avail) ?? 0,
+          unitPaise: it.unitPaise ?? (local && local.unitPaise) ?? 0,
+          delivery: c.deliveryEstimateAt || (local && local.delivery) || '',
+          version: c.version ?? 1,
+          distanceKm: local ? local.distanceKm : '',
+        };
+      });
+      save();
+      if (S.ui.selectedRequest === requestId) openPopup(popupHTMLFor('request', requestId), requestId, 'request', requestId);
+    } catch (_e) { /* keep local bids */ }
+  }
+  // P1-D3: server order list (scoped server-side) hydrates Orders screens
+  // for both parties; payments ride along for the payment lifecycle UI.
+  const ORDER_STATUS_MAP = { PendingSupplierAcceptance: 'Pending Supplier Acceptance', Accepted: 'Accepted', Dispatched: 'Dispatched', PartiallyDispatched: 'Dispatched', PartiallyReceived: 'Partially Received', Fulfilled: 'Received in Full', Cancelled: 'Cancelled by Supplier', RejectedBySupplier: 'Rejected by Supplier' };
+  let ordersLiveAt = 0;
+  async function refreshOrdersLive() {
+    if (!API.live || Date.now() - ordersLiveAt < 30000) return;
+    ordersLiveAt = Date.now();
+    try {
+      const data = await API.get('/orders');
+      const rows = data.orders || [];
+      if (!rows.length) return;
+      S.orders = rows.map((o) => {
+        const items = o.items || [];
+        const first = items[0] || {};
+        const committed = items.reduce((s, i) => s + (i.committedQty || 0), 0);
+        const dispatchedCum = items.reduce((s, i) => s + (i.dispatchedQty || 0), 0);
+        const receivedCum = items.reduce((s, i) => s + (i.receivedQty || 0), 0);
+        const cancelledCum = items.reduce((s, i) => s + (i.cancelledQty || 0), 0);
+        const retailerName = o.retailerName || (S.role === 'Retailer' ? S.shop.name : 'Retailer');
+        const supplierName = o.supplierName || (S.role === 'Supplier' ? myParty() : 'Supplier');
+        let status = ORDER_STATUS_MAP[o.status] || o.status || 'Pending Supplier Acceptance';
+        if (committed > 0 && receivedCum >= committed) status = 'Received in Full';
+        else if (receivedCum > 0 && status !== 'Cancelled by Supplier') status = 'Partially Received';
+        const recorderName = (p) => (p.recorderShopId === o.retailerShopId ? retailerName : p.recorderShopId === o.supplierShopId ? supplierName : (p.recordedBy || ''));
+        return {
+          id: o.id, supplier: supplierName, retailer: retailerName,
+          retailerShopId: o.retailerShopId, supplierShopId: o.supplierShopId,
+          status, variantId: first.variantId, committed, unitPaise: first.unitPaise ?? 0,
+          dispatchedCum, receivedCum, cancelledCum, extraFlag: items.some((i) => (i.extraQty || 0) > 0),
+          basisPaise: o.basisPaise ?? committed * (first.unitPaise ?? 0),
+          adjustments: (o.adjustments || []).map((a) => ({ id: a.id, deltaPaise: a.amountPaise ?? a.deltaPaise ?? 0, reason: a.kind || a.reason || '', at: a.createdAt || o.createdAt })),
+          createdAt: o.createdAt, acceptBy: o.acceptByAt || o.createdAt,
+          deliveryRef: '', deliveryAddress: (o.preciseLocation && (o.preciseLocation.addressText || o.preciseLocation.address)) || S.shop.address || '',
+          payments: (o.payments || []).filter((p) => p.kind !== 'Reversal').map((p) => ({ id: p.id, amountPaise: p.amountPaise, mode: p.method, status: p.status, recordedBy: recorderName(p), at: p.recordedAt, ref: p.note || '', disputeReason: p.disputeReason || undefined })),
+          discrepancies: [], timeline: [{ to: status, actor: 'System', at: o.createdAt, note: '' }],
+        };
+      });
+      save();
+      if (S.ui.view === 'orders') renderAll();
+    } catch (_e) { /* keep local orders */ }
+  }
+  // P1-D3: retailer request list (own requests, server truth across sessions).
+  let retailerRequestsLiveAt = 0;
+  async function refreshRetailerRequestsLive() {
+    if (!API.live || S.role !== 'Retailer' || Date.now() - retailerRequestsLiveAt < 30000) return;
+    retailerRequestsLiveAt = Date.now();
+    try {
+      const data = await API.get('/requests');
+      const rows = data.requests || [];
+      const byId = new Map(S.requests.map((r) => [r.id, r]));
+      const mapped = rows.map((r) => {
+        const local = byId.get(r.id);
+        const first = (r.items && r.items[0]) || {};
+        return {
+          id: r.id,
+          title: r.title || `${(variant(first.variantId) || {}).name || first.variantId} ×${first.qty || ''}`,
+          variantId: first.variantId, qty: first.qty || 0, items: r.items || [],
+          urgency: r.urgency || (local && local.urgency) || 'Normal',
+          status: r.status === 'Awarded' ? 'Ordered' : (r.status || 'Open'),
+          round: r.round ?? 1, bidDeadline: r.closesAt, acceptDeadline: r.acceptByAt || r.closesAt,
+          area: 'Madurai · 12 km', mine: true, bids: local ? local.bids : [],
+        };
+      });
+      const serverIds = new Set(mapped.map((r) => r.id));
+      S.requests = [...mapped, ...S.requests.filter((r) => !serverIds.has(r.id))];
+      save();
+      if (S.ui.view === 'procure') renderAll();
+    } catch (_e) { /* keep local requests */ }
+  }
+  let notifPrimed = false;
+  let notifToastTimer = null;
+  function showNotifToast(title, body) {
+    const el = document.getElementById('notif-toast');
+    if (!el) return;
+    el.textContent = [title, body].filter(Boolean).join(' — ');
+    el.hidden = false;
+    if (notifToastTimer) clearTimeout(notifToastTimer);
+    notifToastTimer = setTimeout(() => { el.hidden = true; }, 8000);
+  }
   async function refreshNotificationsLive() {
     if (!API.live) return;
     const shopId = await ensureShopId();
@@ -512,9 +718,15 @@
     try {
       const data = await API.get(`/notifications?shopId=${encodeURIComponent(shopId)}`);
       const incoming = (data.notifications || []).map((n) => ({ id: n.id, title: n.title || 'Notification', body: n.body || '', kind: n.kind || 'info', read: !!(n.read || n.readAt), eventAt: n.createdAt || n.at || new Date().toISOString(), server: true }));
+      const known = new Set(S.notifications.map((n) => n.id));
+      const fresh = incoming.filter((n) => !known.has(n.id) && !n.read);
       const localOnly = S.notifications.filter((n) => !incoming.some((m) => m.id === n.id));
       S.notifications = [...incoming, ...localOnly].slice(0, 50);
       save();
+      const wasPrimed = notifPrimed;
+      notifPrimed = true;
+      try { renderChrome(); } catch (_e) { /* badge refreshes on next render */ }
+      if (wasPrimed && fresh.length) showNotifToast(fresh[0].title, fresh[0].body);
     } catch (_e) { /* keep local inbox */ }
   }
   async function commit(type, payload, idemKey) {
@@ -543,13 +755,13 @@
   };
   const flagChip = (v) => {
     const f = flagOf(v);
-    if (f === 'out') return `<span class="chip out">Out of stock · 0/${v.threshold}</span>`;
-    if (f === 'low') return `<span class="chip low">Low stock · ${v.qty} left, alert at ${v.threshold}</span>`;
-    return `<span class="chip ok">In stock · ${v.qty}</span>`;
+    if (f === 'out') return `<span class="chip out">${t('x_out_of_stock')} · 0/${v.threshold}</span>`;
+    if (f === 'low') return `<span class="chip low">${t('low_title')} · ${v.qty} ${t('x_left')}, ${t('alert_at')} ${v.threshold}</span>`;
+    return `<span class="chip ok">${t('in_stock')} · ${v.qty}</span>`;
   };
   const urgencyChip = (u) => (u === 'Emergency' || u === 'Urgent')
-    ? '<span class="chip out">Emergency</span>'
-    : '<span class="chip ok">Normal</span>';
+    ? `<span class="chip out">${t('emergency_x')}</span>`
+    : `<span class="chip ok">${t('normal')}</span>`;
   const dtLocalValue = (d) => { const p = (n) => String(n).padStart(2, '0'); const t = d instanceof Date ? d : new Date(d); return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}T${p(t.getHours())}:${p(t.getMinutes())}`; };
   // Undo/redo chain: each Undo/Redo appends a compensating Reversal pointing
   // at the previous head. Odd chain length = currently undone, even = active.
@@ -560,12 +772,12 @@
     let action;
     if (m.type === 'Reversal') {
       action = reversalOf(m)
-        ? '<span class="tiny">Redone</span>'
-        : `<button class="btn small ghost" type="button" data-action="movement-redo" data-id="${m.id}">Redo</button>`;
+        ? `<span class="tiny">${t('redone')}</span>`
+        : `<button class="btn small ghost" type="button" data-action="movement-redo" data-id="${m.id}">${t('redo')}</button>`;
     } else if (movementUndone(m)) {
-      action = `<span class="tiny">Undone</span> <button class="btn small ghost" type="button" data-action="movement-redo" data-id="${chainHead(m).id}">Redo</button>`;
+      action = `<span class="tiny">${t('undone')}</span> <button class="btn small ghost" type="button" data-action="movement-redo" data-id="${chainHead(m).id}">${t('redo')}</button>`;
     } else {
-      action = `<button class="btn small ghost" type="button" data-action="movement-undo" data-id="${chainHead(m).id}">Undo</button>`;
+      action = `<button class="btn small ghost" type="button" data-action="movement-undo" data-id="${chainHead(m).id}">${t('undo')}</button>`;
     }
     return `<tr><td>${esc(byName(m.variantId))}</td><td>${esc(m.type)}<br><span class="tiny">${esc(m.source)}</span></td><td class="num mono">${m.delta > 0 ? '+' : ''}${m.delta}</td><td class="num mono">${m.balance}</td><td>${ago(m.at)}</td><td>${action}</td></tr>`;
   };
@@ -590,7 +802,7 @@
 
   // ---------- Popup sheets (product, order, request, stock forms, alerts) ----------
   function sheetHead(title, sub) {
-    return `<div class="sheet-head"><div class="row between wrap" style="gap:10px"><div><h2 style="margin:0">${esc(title)}</h2>${sub ? `<div class="small">${esc(sub)}</div>` : ''}</div><button type="button" class="popup-close" data-action="popup-close" aria-label="Close">✕</button></div></div>`;
+    return `<div class="sheet-head"><div class="row between wrap" style="gap:10px"><div><h2 style="margin:0">${esc(title)}</h2>${sub ? `<div class="small">${esc(sub)}</div>` : ''}</div><button type="button" class="popup-close" data-action="popup-close" aria-label="${t('aria_close')}">✕</button></div></div>`;
   }
   function openPopup(html, label, kind, data) {
     S.ui.popup = { kind: kind || 'custom', data: data || null };
@@ -604,26 +816,26 @@
     if (kind === 'request') { const r = S.requests.find((x) => x.id === data); return r ? sheetHead(r.title) + requestDetailHTML(r) : ''; }
     if (kind === 'notifications') return sheetHead(t('notif_title')) + notificationsHTML();
     if (kind === 'stock-add') return sheetHead(t('add_stock')) + stockAddFormHTML();
-    if (kind === 'stock-count') return sheetHead('Count stock') + stockCountFormHTML();
-    if (kind === 'stock-new') return sheetHead('New item') + newItemFormHTML();
+    if (kind === 'stock-count') return sheetHead(t('count_stock')) + stockCountFormHTML();
+    if (kind === 'stock-new') return sheetHead(t('new_item')) + newItemFormHTML();
     if (kind === 'profile-edit') return sheetHead('Edit profile') + profileEditFormHTML();
     if (kind === 'supplier') return sheetHead(data) + supplierDemoHTML(data);
     return '';
   }
   function profileEditFormHTML() {
     if (S.role === 'Supplier') return `<section class="card" style="margin:0"><form data-form="supplier-profile-edit">
-      <div class="field"><label for="sp-name">Business name</label><input id="sp-name" name="name" value="${esc(S.supplier.name)}"></div>
-      <div class="field"><label for="sp-address">Address</label><input id="sp-address" name="address" value="${esc(S.shop.address)}"></div>
+      <div class="field"><label for="sp-name">${t('business_name')}</label><input id="sp-name" name="name" value="${esc(S.supplier.name)}"></div>
+      <div class="field"><label for="sp-address">${t('address')}</label><input id="sp-address" name="address" value="${esc(S.shop.address)}"></div>
       <div class="grid two">
-        <div class="field"><label for="sp-area">Service area</label><input id="sp-area" name="areaText" value="${esc(S.supplier.areaText)}"></div>
-        <div class="field"><label for="sp-radius">Radius (km)</label><input id="sp-radius" name="radiusKm" type="number" min="1" value="${S.supplier.radiusKm}" inputmode="numeric"></div>
+        <div class="field"><label for="sp-area">${t('service_area')}</label><input id="sp-area" name="areaText" value="${esc(S.supplier.areaText)}"></div>
+        <div class="field"><label for="sp-radius">${t('radius_km')}</label><input id="sp-radius" name="radiusKm" type="number" min="1" value="${S.supplier.radiusKm}" inputmode="numeric"></div>
       </div>
-      <button class="btn" type="submit">Save profile</button></form></section>`;
+      <button class="btn" type="submit">${t('save_profile')}</button></form></section>`;
     return `<section class="card" style="margin:0"><form data-form="profile-edit">
-      <div class="field"><label for="pf-name">Shop name</label><input id="pf-name" name="name" value="${esc(S.shop.name)}"></div>
-      <div class="field"><label for="pf-address">Address</label><input id="pf-address" name="address" value="${esc(S.shop.address)}"></div>
-      <div class="banner warn" style="margin-bottom:10px">Name/address changes re-check verification.</div>
-      <button class="btn" type="submit">Save profile</button></form></section>`;
+      <div class="field"><label for="pf-name">${t('shop_name')}</label><input id="pf-name" name="name" value="${esc(S.shop.name)}"></div>
+      <div class="field"><label for="pf-address">${t('address')}</label><input id="pf-address" name="address" value="${esc(S.shop.address)}"></div>
+      <div class="banner warn" style="margin-bottom:10px">${t('name_address_changes_re_check_verification')}</div>
+      <button class="btn" type="submit">${t('save_profile')}</button></form></section>`;
   }
   function supplierDemoHTML(name) {
     const d = supplierDirectoryFor(name);
@@ -636,14 +848,14 @@
       <div class="profile-photo-big">${esc(String(name || 'S').charAt(0))}</div>
       <span><strong style="font-size:19px">${esc(name)}</strong><br><span class="small">${esc(d.category)} · ${esc(d.location)}</span></span></div>
       <dl class="kv" style="margin-top:12px">
-        <dt>Name</dt><dd><strong>${esc(name)}</strong></dd>
-        <dt>Category</dt><dd>${esc(d.category)}</dd>
-        <dt>Contact</dt><dd>${esc(d.phone)}</dd>
-        <dt>Location</dt><dd>${esc(d.location)}${d.distanceKm != null ? ' · ' + d.distanceKm + ' km away' : ''}</dd>
-        <dt>Rating</dt><dd>${rating ? '★ ' + rating + ' (' + ratingCount + ' reviews)' : t('no_ratings')}</dd>
+        <dt>${t('name')}</dt><dd><strong>${esc(name)}</strong></dd>
+        <dt>${t('category')}</dt><dd>${esc(d.category)}</dd>
+        <dt>${t('contact')}</dt><dd>${esc(d.phone)}</dd>
+        <dt>${t('location')}</dt><dd>${esc(d.location)}${d.distanceKm != null ? ' · ' + d.distanceKm + ' ' + t('x_km_away') : ''}</dd>
+        <dt>${t('rating')}</dt><dd>${rating ? '★ ' + rating + ' (' + ratingCount + ' reviews)' : t('no_ratings')}</dd>
       </dl>
-      <h3 style="margin-top:14px">Recent reviews</h3>
-      ${reviews.length ? reviews.map((r) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>${'★'.repeat(r.stars || 0)}${'☆'.repeat(Math.max(0, 5 - (r.stars || 0)))}</strong> <span class="small">by ${esc(r.by)}</span><br><span class="small">${esc(r.text)}</span></div>`).join('') : '<p class="small">No reviews yet.</p>'}
+      <h3 style="margin-top:14px">${t('recent_reviews')}</h3>
+      ${reviews.length ? reviews.map((r) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>${'★'.repeat(r.stars || 0)}${'☆'.repeat(Math.max(0, 5 - (r.stars || 0)))}</strong> <span class="small">by ${esc(r.by)}</span><br><span class="small">${esc(r.text)}</span></div>`).join('') : `<p class="small">${t('no_reviews_yet')}</p>`}
     </section>`;
   }
   function refreshPopup() {
@@ -655,11 +867,11 @@
   function shopPhoto() { return S.shop.photoDataUrl || (S.ui.onbDraft && S.ui.onbDraft.photoDataUrl) || ''; }
   function notificationsHTML() {
     const unread = S.notifications.filter((n) => !n.read).length;
-    return `<div class="card" style="margin:0"><div class="row between"><strong>${unread ? unread + ' new' : 'All read'}</strong>
+    return `<div class="card" style="margin:0"><div class="row between"><strong>${unread ? unread + ' ' + t('x_new') : t('x_all_read')}</strong>
       ${unread ? `<button class="btn small ghost" type="button" data-action="notif-read-all">${t('mark_read')} all</button>` : ''}</div>
-      ${S.notifications.map((n) => `<div class="notif ${n.read ? '' : 'unread'}"><div class="row between wrap"><button type="button" class="notif-title-btn" data-action="notif-open" data-id="${n.id}">${esc(n.title)}</button>
+      ${S.notifications.map((n) => `<div class="notif ${n.read ? '' : 'unread'}"><div class="row between wrap"><button type="button" class="notif-title-btn" data-action="notif-open" data-id="${n.id}">${esc(S.lang === 'ta' && n.taTitle ? n.taTitle : n.title)}</button>
         ${n.read ? '' : `<button class="linkbtn" type="button" data-action="notif-read" data-id="${n.id}">${t('mark_read')}</button>`}</div>
-        <div class="small">${esc(n.body)}</div><div class="tiny">${ago(n.eventAt)}</div></div>`).join('') || '<p class="small">No notifications.</p>'}
+        <div class="small">${esc(S.lang === 'ta' && n.taBody ? n.taBody : n.body)}</div><div class="tiny">${ago(n.eventAt)}</div></div>`).join('') || `<p class="small">${t('no_notifications')}</p>`}
     </div>`;
   }
   // Tap a notification -> relevant page (order/request/product popup).
@@ -692,7 +904,7 @@
     for (const r of S.requests) {
       if (r.status === 'Open' && new Date(r.bidDeadline) < new Date()) {
         r.status = r.bids.length ? 'Closed' : 'NoBids';
-        notify('Bids closed: ' + r.id, r.bids.length ? r.bids.length + ' bids received.' : 'No bids received.', 'info');
+        notify(t('m_bids_closed') + r.id, r.bids.length ? r.bids.length + ' ' + t('x_bids_received') : t('x_no_bids_received'), 'info');
         changed = true;
       }
     }
@@ -705,14 +917,14 @@
     // a supplier's To do is acceptance, payment acknowledgement and other
     // supplier-side work only (below).
     if (S.role !== 'Supplier') {
-      S.variants.filter((v) => flagOf(v) === 'out').forEach((v) => a.push({ kind: 'stock', view: 'procure', variant: v.id, title: v.name, text: `Out of stock · 0/${v.threshold}`, cta: t('emergency'), cls: 'danger' }));
-      S.variants.filter((v) => flagOf(v) === 'low').forEach((v) => a.push({ kind: 'stock', view: 'procure', variant: v.id, title: v.name, text: `Low · ${v.qty} left`, cta: t('replenish'), cls: 'warn' }));
-      S.requests.filter((r) => r.status === 'Closed' && r.bids.length).forEach((r) => a.push({ kind: 'bids', view: 'procure', req: r.id, title: r.title, text: `${r.bids.length} bids received`, cta: 'Compare bids', cls: '' }));
-      S.requests.filter((r) => r.status === 'NoBids').forEach((r) => a.push({ kind: 'bids', view: 'procure', req: r.id, title: r.title, text: `No bids yet`, cta: t('no_bids'), cls: 'ghost' }));
+      S.variants.filter((v) => flagOf(v) === 'out').forEach((v) => a.push({ kind: 'stock', view: 'procure', variant: v.id, title: vname(v), text: `${t('x_out_of_stock')} · 0/${v.threshold}`, cta: t('emergency'), cls: 'danger' }));
+      S.variants.filter((v) => flagOf(v) === 'low').forEach((v) => a.push({ kind: 'stock', view: 'procure', variant: v.id, title: vname(v), text: `${t('x_low_word')} · ${v.qty} ${t('x_left')}`, cta: t('replenish'), cls: 'warn' }));
+      S.requests.filter((r) => r.status === 'Closed' && r.bids.length).forEach((r) => a.push({ kind: 'bids', view: 'procure', req: r.id, title: reqTitle(r), text: `${r.bids.length} ${t('x_bids_received_nodot')}`, cta: t('x_compare_bids'), cls: '' }));
+      S.requests.filter((r) => r.status === 'NoBids').forEach((r) => a.push({ kind: 'bids', view: 'procure', req: r.id, title: reqTitle(r), text: t('x_no_bids_yet'), cta: t('no_bids'), cls: 'ghost' }));
     }
     if (S.role === 'Supplier') S.orders.filter((o) => o.status === 'Pending Supplier Acceptance' && o.supplier === myParty()).forEach((o) => a.push({ kind: 'order', view: 'orders', order: o.id, title: o.id, text: `Waiting for your acceptance`, cta: 'Review order', cls: 'warn' }));
-    if (S.role !== 'Supplier') S.orders.filter((o) => o.status === 'Dispatched' && o.receivedCum < o.committed).forEach((o) => a.push({ kind: 'order', view: 'orders', order: o.id, title: byName(o.variantId), text: `Delivered? Confirm receipt on ${o.id}`, cta: 'Confirm receipt', cls: '' }));
-    S.orders.forEach((o) => o.payments.filter((p) => p.status === 'Recorded' && p.recordedBy !== myParty()).forEach((p) => a.push({ kind: 'pay', view: 'orders', order: o.id, title: o.id, text: `${rs(p.amountPaise)} payment to confirm`, cta: 'Check payment', cls: 'ghost' })));
+    if (S.role !== 'Supplier') S.orders.filter((o) => o.status === 'Dispatched' && o.receivedCum < o.committed).forEach((o) => a.push({ kind: 'order', view: 'orders', order: o.id, title: byName(o.variantId), text: `${t('x_delivered_confirm')} ${o.id}`, cta: t('x_confirm_receipt_cta'), cls: '' }));
+    S.orders.forEach((o) => o.payments.filter((p) => p.status === 'Recorded' && p.recordedBy !== myParty()).forEach((p) => a.push({ kind: 'pay', view: 'orders', order: o.id, title: o.id, text: `${rs(p.amountPaise)} ${t('x_payment_to_confirm')}`, cta: t('x_check_payment'), cls: 'ghost' })));
     return a;
   }
 
@@ -753,75 +965,75 @@
     const step = S.ui.onbStep; const d = S.ui.onbDraft;
     const steps = ['Mobile + OTP', 'Shop details', 'Verification', 'Result'];
     el.innerHTML = `
-    <h1>Set up your shop</h1>
-    <p class="lede">Takes 2 minutes.</p>
+    <h1>${t('set_up_your_shop')}</h1>
+    <p class="lede">${t('x_takes_2_minutes')}</p>
     <ol class="steps">${steps.map((s, i) => `<li class="${i + 1 < step ? 'done' : ''}" ${i + 1 === step ? 'aria-current="step"' : ''}>${i + 1}. ${s}</li>`).join('')}</ol>
     ${banner('onb-banner', 'info', '')}
     ${step === 1 ? `
-    <section class="card"><h2>1 · Mobile number</h2>
-      <div class="field"><label id="lang-label">Language</label>
+    <section class="card"><h2>${t('x_1_mobile_number')}</h2>
+      <div class="field"><label id="lang-label">${t('language')}</label>
         <div class="seg on-page" role="group" aria-labelledby="lang-label">
-          <button type="button" data-action="onb-lang" data-lang="en" aria-pressed="${S.lang === 'en'}">English</button>
+          <button type="button" data-action="onb-lang" data-lang="en" aria-pressed="${S.lang === 'en'}">${t('english')}</button>
           <button type="button" data-action="onb-lang" data-lang="ta" aria-pressed="${S.lang === 'ta'}">தமிழ்</button>
         </div></div>
-      <form data-form="otp-request"><div class="field"><label for="ob-mobile">Mobile number</label>
+      <form data-form="otp-request"><div class="field"><label for="ob-mobile">${t('mobile_number')}</label>
         <input id="ob-mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" value="${esc(d.mobile || '')}" placeholder="+91 ">
-        <div class="hint">Code expires in 10 minutes.</div></div>
-        <button class="btn" type="submit">Send OTP</button></form>
+        <div class="hint">${t('x_code_expires_in_10_minutes')}</div></div>
+        <button class="btn" type="submit">${t('send_otp')}</button></form>
       <form data-form="otp-verify" ${d.otpSent ? '' : 'hidden'} style="margin-top:14px">
-        <div class="field"><label for="ob-otp">Enter the code</label>
-          <input id="ob-otp" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
-          ${API.live && !API.demoAuth ? '' : '<div class="hint">Demo code: <strong>123456</strong></div>'}</div>
-        <button class="btn" type="submit">Verify code</button>
-        <button class="linkbtn" type="button" data-action="onb-resend">Resend code</button></form>
+        <div class="field"><label for="ob-otp">${t('enter_the_code')}</label>
+          <input id="ob-otp" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="${t('ph_6_digit_code')}">
+          ${API.live && !API.demoAuth ? '' : `<div class="hint">${t('demo')} code: <strong>123456</strong></div>`}</div>
+        <button class="btn" type="submit">${t('verify_code')}</button>
+        <button class="linkbtn" type="button" data-action="onb-resend">${t('resend_code')}</button></form>
       <div class="tiny" id="otp-attempts">${S.ui.otpAttempts ? `Wrong code (${S.ui.otpAttempts}). Try again.` : ''}</div>
     </section>` : ''}
     ${step === 2 ? `
-    <section class="card"><h2>2 · Shop details</h2>
-      <form data-form="onb-type"><fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="small" style="font-weight:700;margin-bottom:6px">Account type</legend>
+    <section class="card"><h2>${t('x_2_shop_details')}</h2>
+      <form data-form="onb-type"><fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="small" style="font-weight:700;margin-bottom:6px">${t('account_type')}</legend>
       <div class="radio-cards">
         <label><input type="radio" name="atype" value="Retailer" ${d.atype !== 'Supplier' ? 'checked' : ''}> Retailer</label>
         <label><input type="radio" name="atype" value="Supplier" ${d.atype === 'Supplier' ? 'checked' : ''}> Supplier</label>
       </div></fieldset>
-      <fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="small" style="font-weight:700;margin-bottom:6px">Shop category</legend>
+      <fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="small" style="font-weight:700;margin-bottom:6px">${t('shop_category')}</legend>
       <div class="radio-cards">
         <label><input type="radio" name="category" value="Grocery" ${d.category !== 'Pharmacy' && d.category !== 'Others' ? 'checked' : ''}> Grocery</label>
         <label><input type="radio" name="category" value="Pharmacy" ${d.category === 'Pharmacy' ? 'checked' : ''}> Pharmacy</label>
         <label><input type="radio" name="category" value="Others" ${d.category === 'Others' ? 'checked' : ''}> Others</label>
       </div></fieldset>
-      <div class="field"><label for="ob-shopname">Shop / business name</label><input id="ob-shopname" name="shopname" value="${esc(d.shopname || '')}" required></div>
-      <div class="field"><label for="ob-address">Shop address</label><textarea id="ob-address" name="address" required>${esc(d.address || '')}</textarea></div>
-      <div class="field"><button class="btn small ghost" type="button" data-action="onb-geolocate">Use my current location</button> <span class="tiny" id="onb-geo-status">${d.lat != null && d.lng != null ? 'Location captured ✓' : ''}</span></div>
-      <div id="pharmacy-note">${d.category === 'Pharmacy' ? '<div class="banner warn">Pharmacy shops need a licence check first.</div>' : ''}</div>
-      <div class="row"><button class="btn ghost" type="button" data-action="onb-back">Back</button><span class="spacer"></span><button class="btn" type="submit">Continue</button></div></form></section>` : ''}
+      <div class="field"><label for="ob-shopname">${t('shop_business_name')}</label><input id="ob-shopname" name="shopname" value="${esc(d.shopname || '')}" required></div>
+      <div class="field"><label for="ob-address">${t('shop_address')}</label><textarea id="ob-address" name="address" required>${esc(d.address || '')}</textarea></div>
+      <div class="field"><button class="btn small ghost" type="button" data-action="onb-geolocate">${t('use_my_current_location')}</button> <span class="tiny" id="onb-geo-status">${d.lat != null && d.lng != null ? 'Location captured ✓' : ''}</span></div>
+      <div id="pharmacy-note">${d.category === 'Pharmacy' ? `<div class="banner warn">${t('pharmacy_shops_need_a_licence_check_first')}</div>` : ''}</div>
+      <div class="row"><button class="btn ghost" type="button" data-action="onb-back">${t('back')}</button><span class="spacer"></span><button class="btn" type="submit">${t('continue')}</button></div></form></section>` : ''}
     ${step === 3 ? `
-    <section class="card"><h2>3 · Verification</h2>
-      <p class="small">With GSTIN: verified automatically. Without GSTIN: shop photo + name + address needed.</p>
+    <section class="card"><h2>${t('x_3_verification')}</h2>
+      <p class="small">${t('x_with_gstin_verified_automatically_without_gstin_shop_photo_name_address_needed')}</p>
       <form data-form="onb-evidence">
-      <div class="field"><label for="ob-gstin">GSTIN (optional)</label>
+      <div class="field"><label for="ob-gstin">${t('gstin_optional')}</label>
         <input id="ob-gstin" name="gstin" value="${esc(d.gstin || '')}" placeholder="33ABCDE1234F1Z5" aria-describedby="gstin-err gstin-hint">
-        <div class="hint" id="gstin-hint">Demo GSTIN works for this preview.</div>
+        <div class="hint" id="gstin-hint">${t('demo_gstin_works_for_this_preview')}</div>
         <div class="err" id="gstin-err" role="alert" hidden></div></div>
-      <div class="field" style="margin-top:10px"><label for="ob-photo">Shop photo ${d.gstin ? '(optional)' : '(needed)'}</label>
+      <div class="field" style="margin-top:10px"><label for="ob-photo">${t('shop_photo')} ${d.gstin ? '(optional)' : '(needed)'}</label>
         <input id="ob-photo" name="photo" type="file" accept="image/*">
-        <button class="btn small ghost" type="button" data-action="native-photo" data-target="onb" style="margin-top:8px">Take photo</button>
-        <div class="hint">Needed without GSTIN.${d.photoAttached ? ' <strong>Photo attached ✓</strong>' : ''}</div>
+        <button class="btn small ghost" type="button" data-action="native-photo" data-target="onb" style="margin-top:8px">${t('take_photo')}</button>
+        <div class="hint">${t('x_needed_without_gstin')}${d.photoAttached ? ` <strong>${t('x_photo_attached')}</strong>` : ''}</div>
         <div id="ob-photo-preview">${d.photoDataUrl ? `<img alt="Captured shop photo" style="max-width:100%;border-radius:6px;border:1px solid var(--line);margin-top:8px" src="${d.photoDataUrl}">` : ''}</div></div>
-      <label class="toggle-row"><input type="checkbox" name="locConsent" ${d.locConsent === false ? '' : 'checked'}> Share my shop location</label>
-      <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-action="onb-back">Back</button><span class="spacer"></span><button class="btn" type="submit">Continue</button></div></form></section>` : ''}
+      <label class="toggle-row"><input type="checkbox" name="locConsent" ${d.locConsent === false ? '' : 'checked'}> ${t('x_share_my_shop_location')}</label>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-action="onb-back">${t('back')}</button><span class="spacer"></span><button class="btn" type="submit">${t('continue')}</button></div></form></section>` : ''}
     ${step === 4 ? `
-    <section class="card"><h2>4 · Result</h2>
+    <section class="card"><h2>${t('x_4_result')}</h2>
       <dl class="kv">
-        <dt>Mobile</dt><dd>${esc(d.mobile || '—')} <span class="chip ok">Phone verified</span></dd>
-        <dt>Type</dt><dd>${esc(d.atype || 'Retailer')} · ${esc(d.category || 'Grocery')}</dd>
-        <dt>GSTIN</dt><dd>${esc(d.gstin || 'Not provided — photo route')}</dd>
-        <dt>Shop</dt><dd>${esc(d.shopname || '—')}<br><span class="small">${esc(d.address || '')}</span></dd>
-        <dt>Shop photo</dt><dd>${d.photoAttached ? 'Attached ✓' : 'Not provided'}</dd>
-        <dt>Location</dt><dd>${d.locConsent === false ? 'Address only' : 'Shared'}</dd>
+        <dt>${t('mobile')}</dt><dd>${esc(d.mobile || '—')} <span class="chip ok">${t('phone_verified')}</span></dd>
+        <dt>${t('type')}</dt><dd>${esc(d.atype || 'Retailer')} · ${esc(d.category || 'Grocery')}</dd>
+        <dt>${t('gstin')}</dt><dd>${esc(d.gstin || t('x_not_provided_photo_route'))}</dd>
+        <dt>${t('shop')}</dt><dd>${esc(d.shopname || '—')}<br><span class="small">${esc(d.address || '')}</span></dd>
+        <dt>${t('shop_photo')}</dt><dd>${d.photoAttached ? t('x_attached') : t('x_not_provided')}</dd>
+        <dt>${t('location')}</dt><dd>${d.locConsent === false ? 'Address only' : 'Shared'}</dd>
       </dl>
-      <div class="banner info" style="margin-top:12px">We check automatically. If something is missing, fix it above and try again.</div>
-      <div class="row wrap"><button class="btn ghost" type="button" data-action="onb-back">Back</button><span class="spacer"></span>
-      <button class="btn" type="button" data-action="onb-submit">Verify now</button></div>
+      <div class="banner info" style="margin-top:12px">${t('x_we_check_automatically_if_something_is_missing_fix_it_above_and_try_again')}</div>
+      <div class="row wrap"><button class="btn ghost" type="button" data-action="onb-back">${t('back')}</button><span class="spacer"></span>
+      <button class="btn" type="button" data-action="onb-submit">${t('verify_now')}</button></div>
       <div id="onb-done" hidden></div>
     </section>` : ''}`;
     const photo = el.querySelector('#ob-photo');
@@ -842,22 +1054,24 @@
     const dir = supplierDirectoryFor(mine);
     const reviews = [...fromOrders, ...(dir.reviews || []).map((r) => ({ by: r.by, stars: r.stars, text: r.text, orderId: '' }))];
     const avg = reviews.length ? (reviews.reduce((s, r) => s + (r.stars || 0), 0) / reviews.length).toFixed(1) : null;
-    return `<section class="card"><h2>Reviews</h2>
-      ${reviews.length ? `<p class="small">Average rating <strong>★ ${avg}</strong> · ${reviews.length} review(s)</p>` : '<p class="small">No reviews yet.</p>'}
+    return `<section class="card"><h2>${t('reviews')}</h2>
+      ${reviews.length ? `<p class="small">${t('average_rating')} <strong>★ ${avg}</strong> · ${reviews.length} ${t('x_reviews_word')}</p>` : `<p class="small">${t('no_reviews_yet')}</p>`}
       ${reviews.map((r) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>${'★'.repeat(r.stars || 0)}${'☆'.repeat(Math.max(0, 5 - (r.stars || 0)))}</strong> <span class="small">by ${esc(r.by)}${r.orderId ? ` · ${esc(r.orderId)}` : ''}</span><br><span class="small">${esc(r.text || 'No comment')}</span></div>`).join('')}
     </section>`;
   }
   function renderHome(el) {
     refreshLowStockLive();
+    refreshVariantsLive();
+    refreshMovementsLive();
     if (S.role === 'Staff') {
       const sales = [...S.movements].filter((m) => m.type === 'Sale').sort((a, b) => b.at.localeCompare(a.at));
       el.innerHTML = `
       <h1>${t('home_title')}</h1>
       ${banner('home-banner', 'ok', '')}
-      <section class="card"><h2>Recent sales</h2>
-        ${sales.length ? `<div class="scrollx"><table class="data"><thead><tr><th>Item</th><th>Type</th><th class="num">Change</th><th class="num">Balance</th><th>When</th><th></th></tr></thead><tbody>
+      <section class="card"><h2>${t('recent_sales')}</h2>
+        ${sales.length ? `<div class="scrollx"><table class="data"><thead><tr><th>${t('item')}</th><th>${t('type')}</th><th class="num">${t('change')}</th><th class="num">${t('balance')}</th><th>${t('when')}</th><th></th></tr></thead><tbody>
         ${sales.map(movementRowHTML).join('')}
-        </tbody></table></div>` : '<p class="small">No sales yet.</p>'}
+        </tbody></table></div>` : `<p class="small">${t('no_sales_yet')}</p>`}
       </section>`;
       return;
     }
@@ -870,24 +1084,24 @@
     <p class="small">${esc(S.shop.name)} · ${esc(S.shop.category)}</p>
     ${banner('home-banner', 'ok', '')}
     ${S.role === 'Supplier' ? `
-    <section class="card"><h2>Supplier counter</h2>
+    <section class="card"><h2>${t('supplier_counter')}</h2>
       <p class="small">Area: ${esc(S.supplier.areaText)} · Updated ${ago(S.supplier.updatedAt)}</p>
       <div class="row wrap">
-        <button class="btn" type="button" data-action="go" data-view="requests">Open requests to bid</button>
-        <button class="btn ghost" type="button" data-action="go" data-view="orders">My orders</button>
+        <button class="btn" type="button" data-action="go" data-view="requests">${t('open_requests_to_bid')}</button>
+        <button class="btn ghost" type="button" data-action="go" data-view="orders">${t('my_orders')}</button>
       </div></section>` : ''}
     ${(() => { const todo = actions.filter((a) => a.kind !== 'bids'); const row = (a) => `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)">
         <span><strong>${esc(a.title)}</strong><br><span class="small">${esc(a.text)}</span></span>
         <button class="btn small ${a.cls}" type="button" data-action="goto-action" data-view="${a.view}" data-order="${a.order || ''}" data-req="${a.req || ''}" data-variant="${a.variant || ''}">${esc(a.cta)}</button></div>`;
-      return todo.length ? `<section class="card"><h2>${t('actions_title')} (${todo.length})</h2>${todo.map(row).join('')}</section>` : `<section class="card"><p style="margin:0"><strong>All done for now.</strong></p></section>`; })()}
-    ${(() => { const bids = actions.filter((a) => a.kind === 'bids'); if (!bids.length) return ''; return `<section class="card"><h2>Compare bids (${bids.length})</h2>
+      return todo.length ? `<section class="card"><h2>${t('actions_title')} (${todo.length})</h2>${todo.map(row).join('')}</section>` : `<section class="card"><p style="margin:0"><strong>${t('all_done_for_now')}</strong></p></section>`; })()}
+    ${(() => { const bids = actions.filter((a) => a.kind === 'bids'); if (!bids.length) return ''; return `<section class="card"><h2>${t('x_compare_bids')} (${bids.length})</h2>
       ${bids.map((a) => `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)">
         <span><strong>${esc(a.title)}</strong><br><span class="small">${esc(a.text)}</span></span>
         <button class="btn small ${a.cls}" type="button" data-action="goto-action" data-view="${a.view}" data-req="${a.req || ''}">${esc(a.cta)}</button></div>`).join('')}
     </section>`; })()}
     ${S.role === 'Supplier' ? supplierReviewsHTML() : `
     <section class="card"><h2>${t('recent_title')}</h2>
-      <div class="scrollx"><table class="data"><thead><tr><th>Item</th><th>Type</th><th class="num">Change</th><th class="num">Balance</th><th>When</th><th></th></tr></thead><tbody>
+      <div class="scrollx"><table class="data"><thead><tr><th>${t('item')}</th><th>${t('type')}</th><th class="num">${t('change')}</th><th class="num">${t('balance')}</th><th>${t('when')}</th><th></th></tr></thead><tbody>
       ${recent.map(movementRowHTML).join('')}
       </tbody></table></div>
       <p class="tiny" style="margin:10px 0 0">${t('reconciles_note')}</p>
@@ -897,31 +1111,31 @@
   // ---------------- Inventory ----------------
   function matchingVariants(q) {
     q = (q || '').toLowerCase();
-    return S.variants.filter((v) => !q || v.name.toLowerCase().includes(q) || v.brand.toLowerCase().includes(q) || v.aliases.some((a) => a.toLowerCase().includes(q)));
+    return S.variants.filter((v) => !q || v.name.toLowerCase().includes(q) || (v.nameTa || '').toLowerCase().includes(q) || v.brand.toLowerCase().includes(q) || v.aliases.some((a) => a.toLowerCase().includes(q)));
   }
   function renderInventory(el) {
     refreshVariantsLive();
     const list = matchingVariants(S.ui.invQuery).filter((v) => S.ui.invFilter === 'all' || (S.ui.invFilter === 'low' ? flagOf(v) === 'low' : flagOf(v) === S.ui.invFilter));
     const sel = S.ui.selectedVariant ? variant(S.ui.selectedVariant) : null;
     el.innerHTML = `
-    <h1>Stock</h1>
+    <h1>${t('stock')}</h1>
     ${banner('inv-banner', 'ok', '')}
     <div class="stock-actions">
       <button class="btn" type="button" data-action="stock-add-open">${t('add_stock')}</button>
-      <button class="btn ghost" type="button" data-action="stock-count-open">Count stock</button>
-      <button class="btn ghost" type="button" data-action="stock-new-open">New item</button>
+      <button class="btn ghost" type="button" data-action="stock-count-open">${t('count_stock')}</button>
+      <button class="btn ghost" type="button" data-action="stock-new-open">${t('new_item')}</button>
     </div>
-    <div class="searchbox" style="margin-bottom:10px">${ICONS.search}<input type="search" id="inv-search" value="${esc(S.ui.invQuery)}" placeholder="${t('search_stock')}" aria-label="Search stock"></div>
-    <div class="seg on-page" role="group" aria-label="Filter" style="margin-bottom:12px">
-      ${['all', 'low', 'out', 'ok'].map((f) => `<button type="button" data-action="inv-filter" data-f="${f}" aria-pressed="${S.ui.invFilter === f}">${f === 'all' ? 'All' : f === 'low' ? 'Low' : f === 'out' ? 'Out' : 'In stock'}</button>`).join('')}
+    <div class="searchbox" style="margin-bottom:10px">${ICONS.search}<input type="search" id="inv-search" value="${esc(S.ui.invQuery)}" placeholder="${t('search_stock')}" aria-label="${t('aria_search_stock')}"></div>
+    <div class="seg on-page" role="group" aria-label="${t('aria_filter')}" style="margin-bottom:12px">
+      ${['all', 'low', 'out', 'ok'].map((f) => `<button type="button" data-action="inv-filter" data-f="${f}" aria-pressed="${S.ui.invFilter === f}">${f === 'all' ? t('x_filter_all') : f === 'low' ? t('x_low_word') : f === 'out' ? t('x_filter_out') : t('in_stock')}</button>`).join('')}
     </div>
     <div id="inv-list">${list.map((v) => `
       <button class="irow" type="button" data-action="open-variant" data-id="${v.id}" aria-expanded="${sel && sel.id === v.id}">
-        <span class="row between wrap"><span class="name">${esc(v.name)}${v.provisional ? ' <span class="chip warnline">Your item</span>' : ''}</span>
+        <span class="row between wrap"><span class="name">${esc(vname(v))}${v.provisional ? ` <span class="chip warnline">${t('your_item')}</span>` : ''}</span>
         <span>${v.pricePaise != null ? `<strong>${rs(v.pricePaise)}</strong> · ` : ''}${flagChip(v)}</span></span>
-        <span class="small">${esc(v.shelf)} · alert at ${v.threshold}</span>
+        <span class="small">${esc(v.shelf)} · ${t('alert_at')} ${v.threshold}</span>
         <span class="qtybar ${flagOf(v)}"><i style="width:${Math.max(2, Math.min(100, v.threshold ? (v.qty / (v.threshold * 3)) * 100 : v.qty ? 100 : 2))}%"></i></span>
-      </button>`).join('') || '<div class="card empty"><div class="big">Not found</div>Try another name.</div>'}</div>`;
+      </button>`).join('') || `<div class="card empty"><div class="big">${t('not_found')}</div>${t('try_another_name')}</div>`}</div>`;
     const search = el.querySelector('#inv-search');
     search.addEventListener('input', () => { S.ui.invQuery = search.value; save(); const keep = search.value; renderInventoryKeepFocus(el, keep); });
   }
@@ -930,66 +1144,67 @@
     const s = el.querySelector('#inv-search'); if (s) { s.focus(); s.setSelectionRange(q.length, q.length); }
   }
   function variantListOptions() {
-    return `<datalist id="stock-items">${S.variants.map((v) => `<option value="${esc(v.name)}">`).join('')}</datalist>`;
+    return `<datalist id="stock-items">${S.variants.map((v) => `<option value="${esc(vname(v))}">`).join('')}</datalist>`;
   }
   function findVariantByName(name) {
     const n = String(name || '').trim().toLowerCase();
-    return S.variants.find((v) => v.name.toLowerCase() === n) || null;
+    return S.variants.find((v) => v.name.toLowerCase() === n || (v.nameTa || '').toLowerCase() === n) || null;
   }
   function stockAddFormHTML() {
     return `<section class="card" style="margin:0"><form data-form="inventory-add">
-      <div class="field"><label for="ia-variant">Item</label>
-        <input id="ia-variant" name="variantName" list="stock-items" required placeholder="Type item name" autocomplete="off">${variantListOptions()}</div>
+      <div class="field"><label for="ia-variant">${t('item')}</label>
+        <input id="ia-variant" name="variantName" list="stock-items" required placeholder="${t('ph_type_item_name')}" autocomplete="off">${variantListOptions()}</div>
       <div class="grid two">
-        <div class="field"><label for="ia-qty">Quantity</label><input id="ia-qty" name="qty" type="number" min="1" value="10" inputmode="numeric" required></div>
-        <div class="field"><label for="ia-kind">Kind</label><select id="ia-kind" name="kind"><option value="Opening">${t('manual_init')}</option><option value="Purchase" selected>${t('manual_purchase')}</option></select></div>
+        <div class="field"><label for="ia-qty">${t('quantity')}</label><input id="ia-qty" name="qty" type="number" min="1" value="10" inputmode="numeric" required></div>
+        <div class="field"><label for="ia-kind">${t('kind')}</label><select id="ia-kind" name="kind"><option value="Opening">${t('manual_init')}</option><option value="Purchase" selected>${t('manual_purchase')}</option></select></div>
       </div>
       <button class="btn" type="submit">${t('add_stock')}</button>
     </form></section>`;
   }
   function stockCountFormHTML() {
     return `<section class="card" style="margin:0"><form data-form="reconcile">
-      <div class="field"><label for="rc-variant">Item</label>
-        <input id="rc-variant" name="variantName" list="stock-items" required placeholder="Type item name" autocomplete="off">${variantListOptions()}</div>
-      <div class="field"><label for="rc-counted">Counted quantity</label><input id="rc-counted" name="counted" type="number" min="0" value="0" inputmode="numeric" required></div>
-      <button class="btn" type="submit">Fix count</button>
+      <div class="field"><label for="rc-variant">${t('item')}</label>
+        <input id="rc-variant" name="variantName" list="stock-items" required placeholder="${t('ph_type_item_name')}" autocomplete="off">${variantListOptions()}</div>
+      <div class="field"><label for="rc-counted">${t('counted_quantity')}</label><input id="rc-counted" name="counted" type="number" min="0" value="0" inputmode="numeric" required></div>
+      <button class="btn" type="submit">${t('fix_count')}</button>
     </form></section>`;
   }
   function newItemFormHTML() {
     return `<section class="card" style="margin:0"><form data-form="proposal">
-      <div class="field"><label for="pp-name">Name</label><input id="pp-name" name="name" required placeholder="e.g. Millet Mix 500 g"></div>
+      <div class="field"><label for="pp-name">${t('name')}</label><input id="pp-name" name="name" required placeholder="${t('ph_e_g_millet_mix_500_g')}"></div>
+      <div class="field"><label for="pp-name-ta">${t('x_tamil_name_optional')}</label><input id="pp-name-ta" name="nameTa" placeholder="எ.கா. வெல்லம் 1 கிலோ"></div>
       <div class="grid two">
-        <div class="field"><label for="pp-price">Price (₹)</label><input id="pp-price" name="price" type="number" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div>
-        <div class="field"><label for="pp-threshold">Alert At</label><input id="pp-threshold" name="threshold" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div class="field"><label for="pp-price">${t('price_x')} (₹)</label><input id="pp-price" name="price" type="number" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div>
+        <div class="field"><label for="pp-threshold">${t('x_alert_at')}</label><input id="pp-threshold" name="threshold" type="number" min="0" value="0" inputmode="numeric"></div>
       </div>
       <div class="grid two">
-        <div class="field"><label for="pp-rack">Rack (optional)</label><input id="pp-rack" name="rack" type="number" min="0" placeholder="3" inputmode="numeric"></div>
-        <div class="field"><label for="pp-shelf">Shelf (optional)</label><input id="pp-shelf" name="shelf" type="number" min="0" placeholder="2" inputmode="numeric"></div>
+        <div class="field"><label for="pp-rack">${t('rack_optional')}</label><input id="pp-rack" name="rack" type="number" min="0" placeholder="3" inputmode="numeric"></div>
+        <div class="field"><label for="pp-shelf">${t('shelf_optional')}</label><input id="pp-shelf" name="shelf" type="number" min="0" placeholder="2" inputmode="numeric"></div>
       </div>
-      <div class="field"><label for="pp-qty">Quantity</label><input id="pp-qty" name="qty" type="number" min="0" value="0" inputmode="numeric" required></div>
-      <button class="btn" type="submit">Save to stock</button>
+      <div class="field"><label for="pp-qty">${t('quantity')}</label><input id="pp-qty" name="qty" type="number" min="0" value="0" inputmode="numeric" required></div>
+      <button class="btn" type="submit">${t('save_to_stock')}</button>
     </form></section>`;
   }
   function variantDetailHTML(v) {
-    return `<section class="card" id="variant-detail" style="margin:0"><div class="row between wrap"><h2 style="margin:0">${esc(v.name)}</h2>${flagChip(v)}</div>
-    ${v.provisional ? '<p class="small"><span class="chip warnline">Your item</span></p>' : ''}
+    return `<section class="card" id="variant-detail" style="margin:0"><div class="row between wrap"><h2 style="margin:0">${esc(vname(v))}</h2>${flagChip(v)}</div>
+    ${v.provisional ? `<p class="small"><span class="chip warnline">${t('your_item')}</span></p>` : ''}
     <dl class="kv">
-      <dt>In stock</dt><dd><strong>${v.qty}</strong></dd>
-      <dt>Price</dt><dd>${v.pricePaise != null ? rs(v.pricePaise) : '<span class="chip warnline">' + t('no_sp') + '</span>'}</dd>
-      <dt>Alert at</dt><dd>${v.threshold}</dd>
-      <dt>Shelf</dt><dd>${esc(v.shelf)}</dd>
-      <dt>Sold</dt><dd>${v.sold7} this week · ${v.sold30} this month</dd>
+      <dt>${t('in_stock')}</dt><dd><strong>${v.qty}</strong></dd>
+      <dt>${t('price_x')}</dt><dd>${v.pricePaise != null ? rs(v.pricePaise) : '<span class="chip warnline">' + t('no_sp') + '</span>'}</dd>
+      <dt>${t('alert_at')}</dt><dd>${v.threshold}</dd>
+      <dt>${t('shelf_x')}</dt><dd>${esc(v.shelf)}</dd>
+      <dt>${t('sold')}</dt><dd>${v.sold7} ${t('x_this_week')} · ${v.sold30} ${t('x_this_month')}</dd>
     </dl>
-    <hr class="divider"><h3>Price & place</h3>
+    <hr class="divider"><h3>${t('price_place')}</h3>
     <form data-form="variant-update">
       <input type="hidden" name="variantId" value="${v.id}">
       <div class="grid two">
-        <div class="field"><label for="vu-price">Price (₹)</label><input id="vu-price" name="price" type="number" min="0" step="0.01" value="${v.pricePaise != null ? v.pricePaise / 100 : ''}"></div>
-        <div class="field"><label for="vu-threshold">Alert at</label><input id="vu-threshold" name="threshold" type="number" min="0" value="${v.threshold}"></div>
+        <div class="field"><label for="vu-price">${t('price_x')} (₹)</label><input id="vu-price" name="price" type="number" min="0" step="0.01" value="${v.pricePaise != null ? v.pricePaise / 100 : ''}"></div>
+        <div class="field"><label for="vu-threshold">${t('alert_at')}</label><input id="vu-threshold" name="threshold" type="number" min="0" value="${v.threshold}"></div>
       </div>
       <div class="grid two">
-        <div class="field"><label for="vu-rack">Rack</label><input id="vu-rack" name="rack" type="number" min="0" value="${esc(parseRackShelf(v.shelf).rack)}" inputmode="numeric"></div>
-        <div class="field"><label for="vu-shelf">Shelf</label><input id="vu-shelf" name="shelf" type="number" min="0" value="${esc(parseRackShelf(v.shelf).shelf)}" inputmode="numeric"></div>
+        <div class="field"><label for="vu-rack">${t('rack')}</label><input id="vu-rack" name="rack" type="number" min="0" value="${esc(parseRackShelf(v.shelf).rack)}" inputmode="numeric"></div>
+        <div class="field"><label for="vu-shelf">${t('shelf_x')}</label><input id="vu-shelf" name="shelf" type="number" min="0" value="${esc(parseRackShelf(v.shelf).shelf)}" inputmode="numeric"></div>
       </div>
       <button class="btn" type="submit">${t('save')}</button>
     </form></section>`;
@@ -1000,40 +1215,41 @@
   // There is no draft step; confirming records the sale immediately and it
   // shows in Recent sales on Home (Retailer and Staff alike).
   function renderSell(el) {
+    refreshVariantsLive();
     el.innerHTML = `
     <h1>${t('voice_title')}</h1>
     <p class="lede">${t('voice_hint')}</p>
     ${banner('sell-banner', 'ok', '')}
-    <section class="card"><h2>Voice sale</h2>
-      ${S.consents.mic ? '' : '<div class="banner warn">Mic is off. Turn it on in Profile, or pick the product below.</div>'}
+    <section class="card"><h2>${t('voice_sale')}</h2>
+      ${S.consents.mic ? '' : `<div class="banner warn">${t('x_mic_is_off_turn_it_on_in_profile_or_pick_the_product_below')}</div>`}
       <button class="ptt" id="ptt" type="button" aria-describedby="ptt-note">
-        ${ICONS.mic}<span id="ptt-label">Tap to record</span></button>
-      <div class="tiny" id="ptt-note" style="margin-top:6px">${API.live ? 'Voice recognition coming soon — pick the product below to sell.' : 'Tap, speak, tap to stop. Then pick the product and quantity to sell.'}</div>
+        ${ICONS.mic}<span id="ptt-label">${t('tap_to_record')}</span></button>
+      <div class="tiny" id="ptt-note" style="margin-top:6px">${API.live ? t('x_voice_soon_pick') : t('x_tap_speak_pick')}</div>
       <div id="voice-transcript"></div>
       <form data-form="sale-manual" style="margin-top:12px">
-        <div class="field"><label for="sm-variant">Name of the product</label>
-          <input id="sm-variant" name="variantName" list="stock-items" required placeholder="Search product name" autocomplete="off">${variantListOptions()}
-          <div class="hint">Start typing to search, then tap a result to select it.</div></div>
-        <div class="field"><label for="sm-qty">Qty</label>
+        <div class="field"><label for="sm-variant">${t('name_of_the_product')}</label>
+          <input id="sm-variant" name="variantName" list="stock-items" required placeholder="${t('ph_search_product_name')}" autocomplete="off">${variantListOptions()}
+          <div class="hint">${t('x_start_typing_to_search_then_tap_a_result_to_select_it')}</div></div>
+        <div class="field"><label for="sm-qty">${t('x_qty')}</label>
           <input id="sm-qty" name="qty" type="number" min="1" value="1" inputmode="numeric" required></div>
         <button class="btn" type="submit">${t('confirm_sale')}</button>
       </form>
-      <p class="tiny" style="margin-top:8px">Confirming records the sale right away — it appears in Recent sales on Home.</p>
+      <p class="tiny" style="margin-top:8px">${t('x_confirming_records_the_sale_right_away_it_appears_in_recent_sales_on_home')}</p>
     </section>
     <section class="card"><h2>${t('ocr_title')}</h2>
-      <p class="small">${t('ocr_hint')} <span class="chip warnline">Demo</span></p>
+      <p class="small">${t('ocr_hint')} <span class="chip warnline">${t('demo')}</span></p>
       <form data-form="ocr-start">
-        <div class="field"><label for="ocr-photo">Bill photo</label><input id="ocr-photo" name="photo" type="file" accept="image/*"></div>
+        <div class="field"><label for="ocr-photo">${t('bill_photo')}</label><input id="ocr-photo" name="photo" type="file" accept="image/*"></div>
         <div id="ocr-preview">${S.ui.ocrPhotoDataUrl ? `<img alt="Captured bill photo" style="max-width:100%;border-radius:6px;border:1px solid var(--line);margin-top:8px" src="${S.ui.ocrPhotoDataUrl}">` : ''}</div>
-        <button class="btn ghost" type="button" data-action="native-photo" data-target="ocr">Take photo</button>
-        <button class="btn" type="submit">Read lines</button>
+        <button class="btn ghost" type="button" data-action="native-photo" data-target="ocr">${t('take_photo')}</button>
+        <button class="btn" type="submit">${t('read_lines')}</button>
       </form>
       <div id="ocr-batch" style="margin-top:12px">${S.ocrBatch ? ocrBatchHTML(S.ocrBatch) : ''}</div>
     </section>`;
     const ptt = el.querySelector('#ptt');
     let pressTimer = null;
-    const startRec = () => { if (!S.consents.mic) return; try { if (navigator.vibrate) navigator.vibrate(60); } catch (_e) { /* vibration unsupported */ } ptt.classList.add('recording'); el.querySelector('#ptt-label').textContent = 'Tap to stop'; pressTimer = setTimeout(() => endRec(), 60000); };
-    const endRec = () => { if (!ptt.classList.contains('recording')) return; ptt.classList.remove('recording'); clearTimeout(pressTimer); el.querySelector('#ptt-label').textContent = 'Tap to record'; const box = el.querySelector('#voice-transcript'); if (box) box.innerHTML = `<div class="transcript"><strong>Stopped.</strong> Pick the product and quantity below, then Confirm.</div>`; };
+    const startRec = () => { if (!S.consents.mic) return; try { if (navigator.vibrate) navigator.vibrate(60); } catch (_e) { /* vibration unsupported */ } ptt.classList.add('recording'); el.querySelector('#ptt-label').textContent = t('tc_tap_to_stop'); pressTimer = setTimeout(() => endRec(), 60000); };
+    const endRec = () => { if (!ptt.classList.contains('recording')) return; ptt.classList.remove('recording'); clearTimeout(pressTimer); el.querySelector('#ptt-label').textContent = t('tap_to_record'); const box = el.querySelector('#voice-transcript'); if (box) box.innerHTML = `<div class="transcript"><strong>${t('stopped')}</strong> ${t('x_pick_the_product_and_quantity_below_then_confirm')}</div>`; };
     ptt.addEventListener('click', () => { if (ptt.classList.contains('recording')) endRec(); else startRec(); });
     const photo = el.querySelector('#ocr-photo');
     if (photo) photo.addEventListener('change', () => { const box = el.querySelector('#ocr-preview'); if (photo.files && photo.files[0]) box.innerHTML = `<img alt="Register photo preview" style="max-width:100%;border-radius:6px;border:1px solid var(--line)" src="${URL.createObjectURL(photo.files[0])}">`; });
@@ -1041,22 +1257,22 @@
 
   function ocrBatchHTML(b) {
     const uncertainLeft = b.lines.some((l) => !l.reviewed && l.confidence < 0.8);
-    return `<h3>Check these lines</h3>
-    <p class="tiny">Fix any wrong line, then confirm.</p>
+    return `<h3>${t('check_these_lines')}</h3>
+    <p class="tiny">${t('fix_any_wrong_line_then_confirm')}</p>
     <form data-form="ocr-confirm">
     ${b.lines.map((l, i) => `<div class="card" style="margin-bottom:8px">
       <div class="row between wrap"><span><strong>${esc(l.rawText)}</strong></span>
       <span class="chip ${l.confidence >= 0.8 ? 'ok' : 'warnline'}">${Math.round(l.confidence * 100)}% match</span></div>
       <div class="row wrap" style="margin-top:8px">
-        <select name="lvar${i}" aria-label="Variant for line ${i + 1}" style="width:auto;flex:1;min-width:180px">${S.variants.filter((v) => !v.provisional).map((v) => `<option value="${v.id}" ${v.id === l.variantId ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+        <select name="lvar${i}" aria-label="Variant for line ${i + 1}" style="width:auto;flex:1;min-width:180px">${S.variants.filter((v) => !v.provisional).map((v) => `<option value="${v.id}" ${v.id === l.variantId ? 'selected' : ''}>${esc(vname(v))}</option>`).join('')}</select>
         ${stepper('lqty' + i, l.qty)}
         <label class="small"><input type="checkbox" name="lrev${i}" ${l.reviewed ? 'checked' : ''} data-action-change="ocr-reviewed"> reviewed</label>
         <label class="small"><input type="checkbox" name="luse${i}" checked> include</label>
       </div>
-      ${l.confidence < 0.8 ? '<div class="tiny" style="margin-top:4px">Not sure about this line — please check.</div>' : ''}
+      ${l.confidence < 0.8 ? `<div class="tiny" style="margin-top:4px">${t('x_not_sure_about_this_line_please_check')}</div>` : ''}
     </div>`).join('')}
-    <button class="btn" type="submit" ${uncertainLeft ? 'disabled title="Check unsure lines first"' : ''}>Confirm</button>
-    ${uncertainLeft ? '<span class="tiny">Check the unsure lines first.</span>' : ''}
+    <button class="btn" type="submit" ${uncertainLeft ? `disabled title="${t('aria_check_unsure_lines_first')}"` : ''}>${t('confirm')}</button>
+    ${uncertainLeft ? `<span class="tiny">${t('check_the_unsure_lines_first')}</span>` : ''}
     </form>`;
   }
 
@@ -1077,6 +1293,7 @@
   }
   function renderProcure(el) {
     refreshVariantsLive();
+    refreshRetailerRequestsLive();
     if (!S.ui.reqLines || !S.ui.reqLines.length) {
       const preferred = S.variants.find((v) => v.id === S.ui.selectedVariant && !v.provisional) || S.variants.find((v) => !v.provisional) || {};
       S.ui.reqLines = [{ variantId: preferred.id || '', qty: 25 }];
@@ -1087,35 +1304,35 @@
     const sel = S.ui.selectedRequest ? S.requests.find((r) => r.id === S.ui.selectedRequest) : null;
     el.innerHTML = `
     <h1>${t('procure_title')}</h1>
-    <p class="lede">Suppliers see your area only, not your address.</p>
+    <p class="lede">${t('suppliers_see_your_area_only_not_your_address')}</p>
     ${banner('proc-banner', 'ok', '')}
     <section class="card"><h2>${t('new_request')}</h2>
       <form data-form="request-new">
         ${reqLines.map((ln, i) => `<div class="row wrap" style="align-items:flex-end;margin-bottom:8px">
-          <div class="field" style="flex:2;min-width:170px"><label for="rl-v${i}">Item${reqLines.length > 1 ? ' ' + (i + 1) : ''}</label>
-          <select id="rl-v${i}" name="rlVariant${i}">${S.variants.filter((v) => !v.provisional).map((v) => `<option value="${v.id}" ${v.id === ln.variantId ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div>
-          <div class="field" style="flex:1;min-width:110px"><label>Quantity</label>${stepper('rlQty' + i, ln.qty)}</div>
-          ${reqLines.length > 1 ? `<button class="btn small ghost" type="button" data-action="reqline-remove" data-i="${i}">Remove</button>` : ''}
+          <div class="field" style="flex:2;min-width:170px"><label for="rl-v${i}">${t('item')}${reqLines.length > 1 ? ' ' + (i + 1) : ''}</label>
+          <select id="rl-v${i}" name="rlVariant${i}">${S.variants.filter((v) => !v.provisional || v.id === ln.variantId).map((v) => `<option value="${v.id}" ${v.id === ln.variantId ? 'selected' : ''}>${esc(vname(v))}</option>`).join('')}</select></div>
+          <div class="field" style="flex:1;min-width:110px"><label>${t('quantity')}</label>${stepper('rlQty' + i, ln.qty)}</div>
+          ${reqLines.length > 1 ? `<button class="btn small ghost" type="button" data-action="reqline-remove" data-i="${i}">${t('remove')}</button>` : ''}
         </div>`).join('')}
-        <div class="row wrap" style="margin-bottom:12px"><button class="btn small ghost" type="button" data-action="reqline-add">Add item</button></div>
-        <div class="field"><label for="rn-urgency">Urgency</label><select id="rn-urgency" name="urgency"><option>Normal</option><option>Emergency</option></select></div>
-        <div class="field"><label for="rn-close">Closes at (date &amp; time)</label>
+        <div class="row wrap" style="margin-bottom:12px"><button class="btn small ghost" type="button" data-action="reqline-add">${t('add_item')}</button></div>
+        <div class="field"><label for="rn-urgency">${t('urgency')}</label><select id="rn-urgency" name="urgency"><option>${t('normal')}</option><option>${t('emergency_x')}</option></select></div>
+        <div class="field"><label for="rn-close">${t('x_closes_at_date_time')}</label>
           <input id="rn-close" name="closesAt" type="datetime-local" required value="${dtLocalValue(new Date(Date.now() + 24 * 3600e3))}"></div>
         <button class="btn" type="submit">${t('publish')}</button>
-        ${S.shop.verification !== 'Verified' ? '<span class="chip warnline">Verify your shop first</span>' : ''}
+        ${S.shop.verification !== 'Verified' ? `<span class="chip warnline">${t('verify_your_shop_first')}</span>` : ''}
       </form></section>
     <section><h2>${t('requests_title')}</h2>
       ${S.requests.map((r) => `<button class="irow" type="button" data-action="open-request" data-id="${r.id}">
-        <span class="row between wrap"><span class="name">${esc(r.title)} ${urgencyChip(r.urgency)} <span class="chip blue">Qty ${r.qty}</span></span>${statusChip(r.status === 'Open' ? 'Open for Bids' : r.status)}</span>
-        <span class="small">${r.bids.length} bid(s) · closes ${when(r.bidDeadline)}</span>
-      </button>`).join('') || '<div class="card empty"><div class="big">No requests yet</div>Start from a Low-stock row via Replenish, or the form above.</div>'}
+        <span class="row between wrap"><span class="name">${esc(r.title)} ${urgencyChip(r.urgency)} <span class="chip blue">${t('x_qty')} ${r.qty}</span></span>${statusChip(r.status === 'Open' ? 'Open for Bids' : r.status)}</span>
+        <span class="small">${r.bids.length} ${t('x_bids_word')} · ${t('x_closes_word')} ${when(r.bidDeadline)}</span>
+      </button>`).join('') || `<div class="card empty"><div class="big">${t('no_requests_yet')}</div>${t('x_start_from_a_low_stock_row_via_replenish_or_the_form_above')}</div>`}
     </section>
-    <section class="card"><h2>Nearby suppliers</h2>
-      <div class="searchbox" style="margin-bottom:12px">${ICONS.search}<input type="search" id="supplier-search" value="${esc(S.ui.supplierQuery || '')}" placeholder="Search suppliers" aria-label="Supplier search"></div>
+    <section class="card"><h2>${t('nearby_suppliers')}</h2>
+      <div class="searchbox" style="margin-bottom:12px">${ICONS.search}<input type="search" id="supplier-search" value="${esc(S.ui.supplierQuery || '')}" placeholder="${t('ph_search_suppliers')}" aria-label="${t('aria_supplier_search')}"></div>
     
       ${nearbySuppliers.map((s) => `<button class="irow" type="button" data-action="supplier-open" data-name="${esc(s.name)}" style="text-align:left">
         <span class="row between wrap"><span><span class="name">${esc(s.name)}</span> <span class="small">· ${esc(s.area)}</span><br><span class="tiny">${s.rating ? '★ ' + s.rating + ' (' + s.ratingCount + ' reviews)' : '<span class="chip">' + t('no_ratings') + '</span>'} · ${esc(s.fulfilled)}</span></span>
-        ${s.distanceKm != null ? `<span class="chip blue">${s.distanceKm} km</span>` : ''}</span></button>`).join('') || '<div class="card empty">No suppliers match.</div>'}
+        ${s.distanceKm != null ? `<span class="chip blue">${s.distanceKm} km</span>` : ''}</span></button>`).join('') || `<div class="card empty">${t('no_suppliers_match')}</div>`}
     </section>`;
   }
   function supplierFacts() {
@@ -1125,29 +1342,29 @@
   }
   function requestDetailHTML(r) {
     if (r.status === 'Cancelled') return `<section class="card" id="req-detail" style="margin:0"><div class="row between wrap"><h2 style="margin:0">${esc(r.title)}</h2>${statusChip(r.status)}</div>
-      <div class="banner warn">Closed.</div>
-      <div class="row wrap"><button class="btn" type="button" data-action="request-rerun" data-id="${r.id}">Ask again</button></div></section>`;
-    if (!r.bids.length) return `<section class="card" id="req-detail" style="margin:0"><div class="row between wrap"><h2 style="margin:0">${esc(r.title)} ${urgencyChip(r.urgency)} <span class="chip blue">Qty ${r.qty}</span></h2>${statusChip(r.status === 'Open' ? 'Open for Bids' : r.status)}</div>
-      <p class="small">No bids yet · closes ${when(r.bidDeadline)}</p>
-      <div class="row wrap"><button class="btn" type="button" data-action="request-rerun" data-id="${r.id}">Ask again</button>
-      <button class="btn danger" type="button" data-action="request-cancel" data-id="${r.id}">Close bid</button></div></section>`;
+      <div class="banner warn">${t('closed')}</div>
+      <div class="row wrap"><button class="btn" type="button" data-action="request-rerun" data-id="${r.id}">${t('ask_again')}</button></div></section>`;
+    if (!r.bids.length) return `<section class="card" id="req-detail" style="margin:0"><div class="row between wrap"><h2 style="margin:0">${esc(r.title)} ${urgencyChip(r.urgency)} <span class="chip blue">${t('x_qty')} ${r.qty}</span></h2>${statusChip(r.status === 'Open' ? 'Open for Bids' : r.status)}</div>
+      <p class="small">${t('x_no_bids_yet')} · ${t('x_closes_word')} ${when(r.bidDeadline)}</p>
+      <div class="row wrap"><button class="btn" type="button" data-action="request-rerun" data-id="${r.id}">${t('ask_again')}</button>
+      <button class="btn danger" type="button" data-action="request-cancel" data-id="${r.id}">${t('close_bid')}</button></div></section>`;
     const sorters = { price: (a, b) => a.unitPaise - b.unitPaise, coverage: (a, b) => b.avail - a.avail, delivery: (a, b) => a.delivery.localeCompare(b.delivery) };
     const bids = [...r.bids].sort(sorters[S.ui.sortBids] || sorters.price).filter((b) => !S.ui.bidFullOnly || b.avail >= r.qty);
     const canPick = r.status === 'Open' || r.status === 'Closed';
-    return `<section class="card" id="req-detail" style="margin:0"><div class="row between wrap"><h2 style="margin:0">${esc(r.title)} ${urgencyChip(r.urgency)} <span class="chip blue">Qty ${r.qty}</span></h2>${statusChip(r.status === 'Open' ? 'Open for Bids' : r.status)}</div>
-    <p class="small">Closes ${when(r.bidDeadline)} · ${esc(r.area)}</p>
-    ${canPick ? `<div class="row wrap" style="margin-bottom:10px"><button class="btn small ghost" type="button" data-action="request-rerun" data-id="${r.id}">Ask again</button><button class="btn small danger" type="button" data-action="request-close" data-id="${r.id}">Close bid</button></div>` : ''}
-    <label class="toggle-row"><input type="checkbox" data-action-change="bid-filter" ${S.ui.bidFullOnly ? 'checked' : ''}> Full quantity only</label>
-    <div class="field" style="max-width:220px"><label for="bid-sort">Sort by</label><select id="bid-sort" data-action-change="bid-sort"><option value="price" ${S.ui.sortBids === 'price' ? 'selected' : ''}>Lowest price</option><option value="coverage" ${S.ui.sortBids === 'coverage' ? 'selected' : ''}>Most quantity</option><option value="delivery" ${S.ui.sortBids === 'delivery' ? 'selected' : ''}>Fastest delivery</option></select></div>
+    return `<section class="card" id="req-detail" style="margin:0"><div class="row between wrap"><h2 style="margin:0">${esc(r.title)} ${urgencyChip(r.urgency)} <span class="chip blue">${t('x_qty')} ${r.qty}</span></h2>${statusChip(r.status === 'Open' ? 'Open for Bids' : r.status)}</div>
+    <p class="small">${t('x_closes_cap')} ${when(r.bidDeadline)} · ${esc(r.area)}</p>
+    ${canPick ? `<div class="row wrap" style="margin-bottom:10px"><button class="btn small ghost" type="button" data-action="request-rerun" data-id="${r.id}">${t('ask_again')}</button><button class="btn small danger" type="button" data-action="request-close" data-id="${r.id}">${t('close_bid')}</button></div>` : ''}
+    <label class="toggle-row"><input type="checkbox" data-action-change="bid-filter" ${S.ui.bidFullOnly ? 'checked' : ''}> ${t('x_full_quantity_only')}</label>
+    <div class="field" style="max-width:220px"><label for="bid-sort">${t('sort_by')}</label><select id="bid-sort" data-action-change="bid-sort"><option value="price" ${S.ui.sortBids === 'price' ? 'selected' : ''}>${t('lowest_price')}</option><option value="coverage" ${S.ui.sortBids === 'coverage' ? 'selected' : ''}>${t('most_quantity')}</option><option value="delivery" ${S.ui.sortBids === 'delivery' ? 'selected' : ''}>${t('fastest_delivery')}</option></select></div>
     ${bids.map((b) => { const mg = marginOf(r, b); const short = Math.max(0, r.qty - b.avail); return `
     <div class="card" style="margin-bottom:10px">
       <div class="row between wrap"><strong>${esc(b.supplier)}</strong><span class="chip blue">Bid v${b.version}</span></div>
       <div class="small" style="margin:4px 0">${b.rating ? `★ ${b.rating} (${b.ratingCount})` : t('no_ratings')} · ${esc(b.fulfilled)}${bidDistanceKm(b) != null ? ' · ' + bidDistanceKm(b) + ' km away' : ''}</div>
       <div class="grid two">
         <div><div class="tiny">${t('requested')} / ${t('available')}</div><strong>${r.qty} / ${b.avail}</strong>${short ? ` <span class="chip warnline">${t('shortfall')} ${short}</span>` : ''}</div>
-        <div><div class="tiny">Price</div><strong>${rs(b.unitPaise)}</strong> · total ${rs(b.unitPaise * Math.min(b.avail, r.qty))}</div>
-        <div><div class="tiny">Delivery</div>${!Number.isNaN(Date.parse(b.delivery)) ? when(b.delivery) : esc(b.delivery)}</div>
-        ${b.deliveryAddress ? `<div><div class="tiny">Delivery address</div>${esc(b.deliveryAddress)}</div>` : ''}
+        <div><div class="tiny">${t('price_x')}</div><strong>${rs(b.unitPaise)}</strong> · total ${rs(b.unitPaise * Math.min(b.avail, r.qty))}</div>
+        <div><div class="tiny">${t('delivery')}</div>${!Number.isNaN(Date.parse(b.delivery)) ? when(b.delivery) : esc(b.delivery)}</div>
+        ${b.deliveryAddress ? `<div><div class="tiny">${t('delivery')} address</div>${esc(b.deliveryAddress)}</div>` : ''}
         <div><div class="tiny">${t('margin_note')}</div>${mg ? `<strong>${rs(mg.margin)}/unit</strong> (${mg.grossPct.toFixed(1)}%)` : `<span class="chip warnline">${t('no_sp')}</span>`}</div>
       </div>
       ${canPick ? `<div class="row wrap" style="margin-top:10px">
@@ -1156,8 +1373,8 @@
         <button class="btn ghost" type="button" data-action="bid-select" data-req="${r.id}" data-bid="${b.id}" data-mode="followup">${t('follow_up')} (${short})</button>`}
       </div>` : ''}
     </div>`; }).join('')}
-    ${!bids.length && r.bids.length ? '<p class="small">No bids cover the full quantity.</p>' : ''}
-    ${r.status === 'Ordered' ? '<div class="banner ok">Supplier chosen — see Orders.</div>' : ''}
+    ${!bids.length && r.bids.length ? `<p class="small">${t('no_bids_cover_the_full_quantity')}</p>` : ''}
+    ${r.status === 'Ordered' ? `<div class="banner ok">${t('x_supplier_chosen_see_orders')}</div>` : ''}
     </section>`;
   }
 
@@ -1166,30 +1383,31 @@
     refreshSupplierRequestsLive();
     const open = S.requests.filter((r) => r.status === 'Open');
     el.innerHTML = `
-    <h1>Requests to bid on</h1>
+    <h1>${t('requests_to_bid_on')}</h1>
     ${banner('sup-banner', 'ok', '')}
     ${open.map((r) => { const mine = r.bids.find((b) => b.supplier === myParty()); return `
-    <section class="card"><div class="row between wrap"><h2 style="margin:0">${esc(r.title)} ${urgencyChip(r.urgency)} <span class="chip blue">Qty ${r.qty}</span></h2>
-      <span class="chip blue">Closes ${when(r.bidDeadline)}</span></div>
+    <section class="card"><div class="row between wrap"><h2 style="margin:0">${esc(r.title)} ${urgencyChip(r.urgency)} <span class="chip blue">${t('x_qty')} ${r.qty}</span></h2>
+      <span class="chip blue">${t('x_closes_cap')} ${when(r.bidDeadline)}</span></div>
       <p class="small">${esc(r.area)}</p>
       ${mine ? `<div class="banner info">Your bid v${mine.version}: ${mine.avail} at ${rs(mine.unitPaise)}/unit.</div>` : ''}
       <form data-form="supplier-bid"><input type="hidden" name="requestId" value="${r.id}">
         <div class="grid two">
-          <div class="field"><label>Quantity you can supply</label>${stepper('avail', mine ? mine.avail : r.qty)}</div>
-          <div class="field"><label for="sb-unit-${r.id}">Unit price (₹)</label><input id="sb-unit-${r.id}" name="unit" type="number" min="0" step="0.01" required value="${mine ? mine.unitPaise / 100 : ''}" placeholder="e.g. 47.50"></div>
+          <div class="field"><label>${t('quantity_you_can_supply')}</label>${stepper('avail', mine ? mine.avail : r.qty)}</div>
+          <div class="field"><label for="sb-unit-${r.id}">${t('x_unit_price')}</label><input id="sb-unit-${r.id}" name="unit" type="number" min="0" step="0.01" required value="${mine ? mine.unitPaise / 100 : ''}" placeholder="e.g. 47.50"></div>
         </div>
-        <div class="field"><label for="sb-del-${r.id}">Expected delivery (date &amp; time)</label><input id="sb-del-${r.id}" name="delivery" type="datetime-local" required value="${mine && mine.delivery && !Number.isNaN(Date.parse(mine.delivery)) ? dtLocalValue(new Date(mine.delivery)) : ''}"></div>
-        <p class="tiny">Delivery address comes from the retailer and shows on every order.</p>
+        <div class="field"><label for="sb-del-${r.id}">${t('x_expected_delivery_date_time')}</label><input id="sb-del-${r.id}" name="delivery" type="datetime-local" required value="${mine && mine.delivery && !Number.isNaN(Date.parse(mine.delivery)) ? dtLocalValue(new Date(mine.delivery)) : ''}"></div>
+        <p class="tiny">${t('delivery')} address comes from the retailer and shows on every order.</p>
         <div class="row wrap"><button class="btn" type="submit">${mine ? 'Update bid' : 'Send bid'}</button>
-        ${mine ? `<button class="btn danger" type="button" data-action="bid-withdraw" data-req="${r.id}" data-bid="${mine.id}">Withdraw</button>` : ''}</div>
-      </form></section>`; }).join('') || '<div class="card empty"><div class="big">Nothing open near you</div></div>'}`;
+        ${mine ? `<button class="btn danger" type="button" data-action="bid-withdraw" data-req="${r.id}" data-bid="${mine.id}">${t('withdraw')}</button>` : ''}</div>
+      </form></section>`; }).join('') || `<div class="card empty"><div class="big">${t('nothing_open_near_you')}</div></div>`}`;
   }
 
   // ---------------- Orders / delivery / payments / reviews ----------------
   const CANCEL_REASONS_SUPPLIER = ['Out of stock', 'Vehicle / delivery issue', 'Price changed by market', 'Duplicate order', 'Other (note below)'];
   const CANCEL_REASONS_RETAILER = ['Ordered by mistake', 'Supplier too slow', 'Found elsewhere', 'Shop closed today', 'Other (note below)'];
   function renderOrders(el) {
-    const mine = S.role === 'Supplier' ? S.orders.filter((o) => o.supplier === myParty()) : S.role === 'Staff' ? [] : S.orders;
+    refreshOrdersLive();
+    const mine = S.role === 'Supplier' ? S.orders.filter((o) => o.supplier === myParty() || (S.shopId && o.supplierShopId === S.shopId)) : S.role === 'Staff' ? [] : S.orders;
     const sel = S.ui.selectedOrder ? S.orders.find((o) => o.id === S.ui.selectedOrder) : null;
     el.innerHTML = `
     <h1>${t('orders_title')}</h1>
@@ -1198,8 +1416,8 @@
     ${mine.map((o) => { const out = outstanding(o); const cp = currentPayable(o); const ackOut = cp - ackTotal(o); return `
     <button class="irow" type="button" data-action="open-order" data-id="${o.id}">
       <span class="row between wrap"><span class="name">${o.id} · ${esc(byName(o.variantId))}</span>${statusChip(o.status)}</span>
-      <span class="small">${esc(S.role === 'Supplier' ? o.retailer : o.supplier)} · ${o.committed} ordered · ${o.receivedCum} received${out ? ` · <strong>${out} outstanding</strong>` : ''} · ${rs(o.unitPaise)}/unit · payable ${rs(cp)}${ackOut > 0 ? ` · <strong>${rs(ackOut)} outstanding</strong>` : ackOut < 0 ? ` · <strong>${rs(-ackOut)} credit</strong>` : ''}</span>
-    </button>`; }).join('') || (S.role === 'Staff' ? '<div class="card empty"><div class="big">No order access</div>Ask the owner.</div>' : '<div class="card empty"><div class="big">No orders yet</div>Pick a bid in Buy.</div>')}`;
+      <span class="small">${esc(S.role === 'Supplier' ? o.retailer : o.supplier)} · ${o.committed} ${t('x_ordered')} · ${o.receivedCum} ${t('x_received_word')}${out ? ` · <strong>${out} ${t('x_outstanding_word')}</strong>` : ''} · ${rs(o.unitPaise)}/${t('x_per_unit')} · ${t('x_payable_word')} ${rs(cp)}${ackOut > 0 ? ` · <strong>${rs(ackOut)} ${t('x_outstanding_word')}</strong>` : ackOut < 0 ? ` · <strong>${rs(-ackOut)} ${t('x_credit')}</strong>` : ''}</span>
+    </button>`; }).join('') || (S.role === 'Staff' ? `<div class="card empty"><div class="big">${t('no_order_access')}</div>${t('ask_the_owner')}</div>` : `<div class="card empty"><div class="big">${t('no_orders_yet')}</div>${t('pick_a_bid_in_buy')}</div>`)}`;
   }
   const HIST_WORD = { 'Pending Supplier Acceptance': 'Pending', Accepted: 'Accepted', Dispatched: 'Sent', 'Partially Received': 'Part', 'Received in Full': 'Received', 'Rejected by Supplier': 'Rejected', 'Cancelled by Supplier': 'Cancelled', 'Cancelled by Retailer': 'Cancelled', Closed: 'Closed', 'Closed (remainder cancelled)': 'Closed' };
   function histlineHTML(o) {
@@ -1209,7 +1427,7 @@
       if (nodes.length && nodes[nodes.length - 1].word === w) nodes[nodes.length - 1].at = x.at;
       else nodes.push({ word: w, at: x.at });
     }
-    return `<div class="histline" role="list" aria-label="Order history">${nodes.map((n, i) => `<div class="hist-node ${i < nodes.length - 1 ? 'done' : ''}" role="listitem"><span class="hist-dot"></span><div class="hist-word">${esc(n.word)}</div><div class="hist-when">${when(n.at)}</div></div>`).join('')}</div>`;
+    return `<div class="histline" role="list" aria-label="${t('aria_order_history')}">${nodes.map((n, i) => `<div class="hist-node ${i < nodes.length - 1 ? 'done' : ''}" role="listitem"><span class="hist-dot"></span><div class="hist-word">${esc(n.word)}</div><div class="hist-when">${when(n.at)}</div></div>`).join('')}</div>`;
   }
   function orderDetailHTML(o) {
     const isSupplier = S.role === 'Supplier';
@@ -1220,142 +1438,141 @@
     return `<section class="card" id="order-detail" style="margin:0"><div class="row between wrap"><h2 style="margin:0">${o.id} · ${esc(byName(o.variantId))}</h2>${statusChip(o.status)}</div>
     <p class="small"><strong>${esc(counterparty)}</strong> · ${o.committed} × ${rs(o.unitPaise)} · ${when(o.createdAt)}</p>
     <div class="grid two" style="margin:10px 0">
-      <div><div class="tiny">Ordered → sent → received</div><strong>${o.committed} → ${o.dispatchedCum} → ${o.receivedCum}</strong> <span class="chip ${outstanding(o) ? 'warnline' : 'ok'}">${outstanding(o)} left</span>
+      <div><div class="tiny">${t('x_ordered_sent_received')}</div><strong>${o.committed} → ${o.dispatchedCum} → ${o.receivedCum}</strong> <span class="chip ${outstanding(o) ? 'warnline' : 'ok'}">${outstanding(o)} ${t('x_left')}</span>
       <div class="qtybar ${outstanding(o) ? 'warn' : ''}"><i style="width:${o.committed ? (o.receivedCum / o.committed) * 100 : 0}%"></i></div></div>
-      <div><div class="tiny">Delivery Address</div>${isSupplier ? `<strong>${esc(o.deliveryAddress || S.shop.address)}</strong>` : shared ? `<strong>${esc(o.deliveryAddress || S.shop.address)}</strong>` : `<span class="small">Area only until supplier accepts.</span>`}</div>
+      <div><div class="tiny">${t('delivery_address')}</div>${isSupplier ? `<strong>${esc(o.deliveryAddress || S.shop.address)}</strong>` : shared ? `<strong>${esc(o.deliveryAddress || S.shop.address)}</strong>` : `<span class="small">${t('area_only_until_supplier_accepts')}</span>`}</div>
     </div>
     <dl class="kv">
-      <dt>Delivery person</dt><dd>${esc(o.deliveryPerson || '—')}</dd>
-      <dt>Vehicle No</dt><dd>${esc(o.vehicleNo || '—')}</dd>
-      <dt>Contact</dt><dd>${esc(o.contact || '—')}</dd>
+      <dt>${t('delivery_person')}</dt><dd>${esc(o.deliveryPerson || '—')}</dd>
+      <dt>${t('vehicle_no')}</dt><dd>${esc(o.vehicleNo || '—')}</dd>
+      <dt>${t('contact')}</dt><dd>${esc(o.contact || '—')}</dd>
     </dl>
-    <h3>History</h3>
+    <h3>${t('history')}</h3>
     ${histlineHTML(o)}
     ${isSupplier && o.status === 'Pending Supplier Acceptance' ? `
-    <hr class="divider"><h3>Accept this order?</h3>
+    <hr class="divider"><h3>${t('x_accept_this_order')}</h3>
     <div class="row wrap">
-      <button class="btn" type="button" data-action="order-accept" data-id="${o.id}">Accept order</button>
-      <form data-form="order-reject" class="row wrap" style="align-items:end"><input type="hidden" name="orderId" value="${o.id}">
-        <div class="field" style="margin:0"><label for="rj-${o.id}">Reject reason</label><select id="rj-${o.id}" name="reason"><option>Cannot meet delivery time</option><option>Stock issue</option><option>Other</option></select></div>
-        <button class="btn danger" type="submit">Reject</button></form>
+      <button class="btn" type="button" data-action="order-accept" data-id="${o.id}">${t('accept_order')}</button>      <form data-form="order-reject" class="row wrap" style="align-items:end"><input type="hidden" name="orderId" value="${o.id}">
+        <div class="field" style="margin:0"><label for="rj-${o.id}">${t('reject_reason')}</label><select id="rj-${o.id}" name="reason"><option>${t('cannot_meet_delivery_time')}</option><option>${t('stock_issue')}</option><option>${t('other')}</option></select></div>
+        <button class="btn danger" type="submit">${t('reject')}</button></form>
     </div>` : ''}
     ${isSupplier && (o.status === 'Accepted' || o.status === 'Partially Received') ? `
-    <hr class="divider"><h3>Send goods</h3>
+    <hr class="divider"><h3>${t('send_goods')}</h3>
     <form data-form="order-dispatch"><input type="hidden" name="orderId" value="${o.id}">
-      <div class="grid two"><div class="field"><label>Load quantity (≤ ${outstanding(o)} outstanding)</label>${stepper('qty', Math.min(10, outstanding(o)))}</div>
-      <div class="field"><label for="dp-${o.id}">Delay note (optional)</label><input id="dp-${o.id}" name="delay" placeholder="e.g. vehicle at 4 pm"></div></div>
-      <div class="field"><label for="dpp-${o.id}">Delivery person</label><select id="dpp-${o.id}" name="deliveryPerson">
-        <option value="">Choose delivery person…</option>
+      <div class="grid two"><div class="field"><label>${t('x_load_quantity')} (≤ ${outstanding(o)} ${t('x_outstanding_word')})</label>${stepper('qty', Math.min(10, outstanding(o)))}</div>
+      <div class="field"><label for="dp-${o.id}">${t('delay_note_optional')}</label><input id="dp-${o.id}" name="delay" placeholder="${t('ph_e_g_vehicle_at_4_pm')}"></div></div>
+      <div class="field"><label for="dpp-${o.id}">${t('delivery_person')}</label><select id="dpp-${o.id}" name="deliveryPerson">
+        <option value="">${t('x_choose_delivery_person')}</option>
         ${(S.deliveryPersons || []).map((d) => `<option value="${esc(d.name)}" ${o.deliveryPerson === d.name ? 'selected' : ''}>${esc(d.name)} · ${esc(d.mobile)} · ${esc(d.vehicleNo)}</option>`).join('')}
       </select></div>
       <button class="btn" type="submit">${t('dispatch')}</button></form>` : ''}
     ${isSupplier && ['Accepted', 'Dispatched', 'Partially Received'].includes(o.status) ? `
-    <hr class="divider"><h3>Cancel this order</h3>
+    <hr class="divider"><h3>${t('cancel_this_order')}</h3>
     <form data-form="order-supplier-cancel"><input type="hidden" name="orderId" value="${o.id}">
-      <div class="field"><label for="sc-${o.id}">Reason (required)</label><select id="sc-${o.id}" name="reason" required><option value="">Choose a reason…</option>${CANCEL_REASONS_SUPPLIER.map((r) => `<option>${r}</option>`).join('')}</select></div>
-      <button class="btn danger" type="submit">Cancel order</button></form>` : ''}
+      <div class="field"><label for="sc-${o.id}">${t('reason_required')}</label><select id="sc-${o.id}" name="reason" required><option value="">${t('x_choose_a_reason')}</option>${CANCEL_REASONS_SUPPLIER.map((r) => `<option>${r}</option>`).join('')}</select></div>
+      <button class="btn danger" type="submit">${t('cancel_order')}</button></form>` : ''}
     ${!isSupplier && ['Pending Supplier Acceptance', 'Accepted', 'Dispatched', 'Partially Received'].includes(o.status) ? `
-    <hr class="divider"><h3>Goods received?</h3>
+    <hr class="divider"><h3>${t('x_goods_received')}</h3>
     ${loadLeft > 0 || outstanding(o) > 0 ? `
     <form data-form="receipt-confirm"><input type="hidden" name="orderId" value="${o.id}">
       <div class="row wrap" style="margin-bottom:10px">
         <button class="btn" type="button" data-action="receipt-full" data-id="${o.id}">${t('receipt_full')} (${loadLeft || o.dispatchedCum} on load)</button>
       </div>
-      <div class="field"><label>Or partial — actual quantity received for this load</label>${stepper('qty', Math.min(loadLeft || outstanding(o), 60))}</div>
-      <label class="toggle-row"><input type="checkbox" name="extra"> Extra quantity</label>
+      <div class="field"><label>${t('x_or_partial_actual_quantity_received_for_this_load')}</label>${stepper('qty', Math.min(loadLeft || outstanding(o), 60))}</div>
+      <label class="toggle-row"><input type="checkbox" name="extra"> ${t('x_extra_quantity')}</label>
       <button class="btn ghost" type="submit">${t('receipt_partial')} → add to stock</button>
-    </form>` : '<p class="small">Nothing outstanding on this order.</p>'}
-    <hr class="divider"><h3>Cancel / adjust remainder</h3>
+    </form>` : `<p class="small">${t('nothing_outstanding_on_this_order')}</p>`}
+    <hr class="divider"><h3>${t('cancel_adjust_remainder')}</h3>
     <div class="grid two">
       <form data-form="order-retailer-cancel"><input type="hidden" name="orderId" value="${o.id}">
-        <div class="field"><label for="rc-${o.id}">Cancel reason</label><select id="rc-${o.id}" name="reason">${CANCEL_REASONS_RETAILER.map((r) => `<option>${r}</option>`).join('')}</select></div>
+        <div class="field"><label for="rc-${o.id}">${t('cancel_reason')}</label><select id="rc-${o.id}" name="reason">${CANCEL_REASONS_RETAILER.map((r) => `<option>${r}</option>`).join('')}</select></div>
         <button class="btn danger" type="submit">Cancel ${o.receivedCum ? 'remaining' : 'order'}</button></form>
       ${outstanding(o) > 0 ? `<form data-form="order-remainder"><input type="hidden" name="orderId" value="${o.id}">
-        <div class="field"><label>Receiving no more — adjust remainder by</label>${stepper('qty', outstanding(o))}</div>
-        <button class="btn ghost" type="submit">Reduce order</button></form>` : ''}
+        <div class="field"><label>${t('x_receiving_no_more_adjust_remainder_by')}</label>${stepper('qty', outstanding(o))}</div>
+        <button class="btn ghost" type="submit">${t('reduce_order')}</button></form>` : ''}
     </div>` : ''}
     ${o.discrepancies.map((d) => `<section class="issue-box"><h3>Issue ${d.id} · ${esc(d.type)} ×${d.qty} <span class="chip ${d.status === 'Resolved' ? 'ok' : 'warnline'}">${esc(d.status)}</span></h3>
-      <p class="small">${esc(d.comment)} · expected ${d.expected}, good received ${d.received}${d.photos ? ` · ${d.photos} photo(s) attached` : ''} · reported ${ago(d.at)}</p>
+      <p class="small">${esc(d.comment)} · ${t('x_expected')} ${d.expected}, ${t('x_good_received')} ${d.received}${d.photos ? ` · ${d.photos} ${t('x_photos_attached_n')}` : ''} · ${t('x_reported')} ${ago(d.at)}</p>
       <ul class="timeline">${d.thread.map((x) => `<li><span class="small">${esc(x.text)}</span><br><span class="tiny">${esc(x.by)} · ${when(x.at)}</span></li>`).join('')}</ul>
       ${d.status !== 'Resolved' ? `<form data-form="discrepancy-respond" class="row wrap"><input type="hidden" name="orderId" value="${o.id}"><input type="hidden" name="discId" value="${d.id}">
-        <input name="text" required placeholder="${isSupplier ? 'Your response…' : 'Agree a remedy…'}" style="flex:1;min-width:200px" aria-label="Message">
-        <button class="btn small" type="submit" name="mode" value="respond">Reply</button>
-        <button class="btn small ghost" type="submit" name="mode" value="resolve">Reply & resolve</button></form>
+        <input name="text" required placeholder="${isSupplier ? 'Your response…' : 'Agree a remedy…'}" style="flex:1;min-width:200px" aria-label="${t('aria_message')}">
+        <button class="btn small" type="submit" name="mode" value="respond">${t('reply')}</button>
+        <button class="btn small ghost" type="submit" name="mode" value="resolve">${t('reply_resolve')}</button></form>
         ` : ''}</section>`).join('')}
     ${!isSupplier && ['Dispatched', 'Partially Received', 'Received in Full'].includes(o.status) ? `
     <details class="report-box" id="report-box-${o.id}" ${S.ui.reportOpen && S.ui.reportOpen[o.id] ? 'open' : ''}>
       <summary>${t('report_issue')}</summary>
     <form data-form="discrepancy-report"><input type="hidden" name="orderId" value="${o.id}">
       <div class="grid two">
-        <div class="field"><label for="di-${o.id}">Type</label><select id="di-${o.id}" name="dtype">${['Missing', 'Damaged', 'Incorrect product'].map((tp) => `<option ${S.ui.discType && S.ui.discType[o.id] === tp ? 'selected' : ''}>${tp}</option>`).join('')}</select></div>
-        <div class="field"><label>Quantity affected</label>${stepper('qty', 1)}</div></div>
-      <div class="field"><label for="dc-${o.id}">What happened?</label><textarea id="dc-${o.id}" name="comment" required placeholder="Expected vs good quantity received…"></textarea></div>
-      <div class="field"><label for="dph-${o.id}">Photos (optional)</label><input id="dph-${o.id}" name="photos" type="file" accept="image/*" multiple>
-      <button class="btn small ghost" type="button" data-action="native-photo" data-target="disc" data-order="${o.id}" style="margin-top:8px">Take photo</button>
+        <div class="field"><label for="di-${o.id}">${t('type')}</label><select id="di-${o.id}" name="dtype">${['Missing', 'Damaged', 'Incorrect product'].map((tp) => `<option ${S.ui.discType && S.ui.discType[o.id] === tp ? 'selected' : ''}>${tp}</option>`).join('')}</select></div>
+        <div class="field"><label>${t('quantity_affected')}</label>${stepper('qty', 1)}</div></div>
+      <div class="field"><label for="dc-${o.id}">${t('x_what_happened')}</label><textarea id="dc-${o.id}" name="comment" required placeholder="${t('ph_expected_vs_good_quantity_received')}"></textarea></div>
+      <div class="field"><label for="dph-${o.id}">${t('photos_optional')}</label><input id="dph-${o.id}" name="photos" type="file" accept="image/*" multiple>
+      <button class="btn small ghost" type="button" data-action="native-photo" data-target="disc" data-order="${o.id}" style="margin-top:8px">${t('take_photo')}</button>
       <div id="disc-preview-${o.id}">${S.ui.discPhoto && S.ui.discPhoto[o.id] ? `<img alt="Captured discrepancy photo" style="max-width:100%;border-radius:6px;border:1px solid var(--line);margin-top:8px" src="${S.ui.discPhoto[o.id]}">` : ''}</div></div>
-      <button class="btn ghost" type="submit">Report discrepancy</button></form></details>` : ''}
+      <button class="btn ghost" type="submit">${t('report_discrepancy')}</button></form></details>` : ''}
     <hr class="divider"><h3>${t('payments')}</h3>
     <dl class="kv">
-      <dt>Order amount</dt><dd>${rs(o.basisPaise)}</dd>
-      ${o.adjustments.map((a) => `<dt>Adjustment</dt><dd>${rs(a.deltaPaise)} · ${esc(a.reason)} <span class="tiny">${when(a.at)}</span></dd>`).join('')}
-      <dt>Now payable</dt><dd><strong>${rs(cp)}</strong></dd>
-      <dt>${t('outstanding')}</dt><dd><strong>${ackOut > 0 ? rs(ackOut) : ackOut < 0 ? rs(-ackOut) + ' extra paid' : '₹0 — settled'}</strong></dd>
+      <dt>${t('order_amount')}</dt><dd>${rs(o.basisPaise)}</dd>
+      ${o.adjustments.map((a) => `<dt>${t('adjustment')}</dt><dd>${rs(a.deltaPaise)} · ${esc(a.reason)} <span class="tiny">${when(a.at)}</span></dd>`).join('')}
+      <dt>${t('now_payable')}</dt><dd><strong>${rs(cp)}</strong></dd>
+      <dt>${t('outstanding')}</dt><dd><strong>${ackOut > 0 ? rs(ackOut) : ackOut < 0 ? rs(-ackOut) + t('x_extra_paid') : t('x_settled_zero')}</strong></dd>
       <dt>${t('recorded_unack')}</dt><dd>${rs(unack)}</dd>
     </dl>
     <div id="pay-body-${o.id}">${paymentsHTML(o)}</div>
     <hr class="divider"><h3>${t('statement')}</h3>
-    <div class="scrollx"><table class="data"><thead><tr><th>When</th><th>Detail</th><th class="num">Amount</th><th class="num">Outstanding after</th></tr></thead><tbody>
-      <tr><td>${when(o.createdAt)}</td><td>Payable basis</td><td class="num mono">${rs(o.basisPaise)}</td><td class="num mono">${rs(o.basisPaise)}</td></tr>
-      ${o.adjustments.map((a) => `<tr><td>${when(a.at)}</td><td>Adjustment · ${esc(a.reason)}</td><td class="num mono">${rs(a.deltaPaise)}</td><td class="num mono">—</td></tr>`).join('')}
+    <div class="scrollx"><table class="data"><thead><tr><th>${t('when')}</th><th>${t('detail')}</th><th class="num">${t('amount')}</th><th class="num">${t('outstanding_after')}</th></tr></thead><tbody>
+      <tr><td>${when(o.createdAt)}</td><td>${t('payable_basis')}</td><td class="num mono">${rs(o.basisPaise)}</td><td class="num mono">${rs(o.basisPaise)}</td></tr>
+      ${o.adjustments.map((a) => `<tr><td>${when(a.at)}</td><td>${t('adjustment')} · ${esc(a.reason)}</td><td class="num mono">${rs(a.deltaPaise)}</td><td class="num mono">—</td></tr>`).join('')}
       ${o.payments.map((p) => { const ackBy = o.payments.filter((q) => q.status === 'Acknowledged' && q.at <= p.at).reduce((s, q) => s + q.amountPaise, 0); const after = Math.max(0, cp - ackBy); return `<tr><td>${when(p.at)}</td><td>${p.mode} · ${p.status} · reported by ${esc(p.recordedBy)}${p.ref ? '<br><span class="tiny">' + esc(p.ref) + '</span>' : ''}${p.disputeReason ? '<br><span class="tiny">Dispute: ' + esc(p.disputeReason) + '</span>' : ''}</td><td class="num mono">${rs(p.amountPaise)}</td><td class="num mono">${p.status === 'Acknowledged' ? rs(after) : rs(cp - ackTotal(o)) + ' pending'}</td></tr>`; }).join('')}
     </tbody></table></div>
-    <p class="tiny">Payments are recorded here; transfer happens outside.</p>
+    <p class="tiny">${t('x_payments_are_recorded_here_transfer_happens_outside')}</p>
     ${o.receivedCum > 0 && !o.review ? `
-    <hr class="divider"><h3>Review this transaction</h3>
+    <hr class="divider"><h3>${t('review_this_transaction')}</h3>
     <form data-form="review-submit"><input type="hidden" name="orderId" value="${o.id}">
       ${(isSupplier ? ['Timely payment', 'Communication', 'Order reliability'] : ['Product quality', 'Fulfilment accuracy', 'Delivery timeliness', 'Communication']).map((label, i) => `<div class="field"><span id="rv-${o.id}-${i}" style="font-weight:700;font-size:13px;display:block;margin-bottom:4px">${label}</span>
         <span class="stars" role="radiogroup" aria-labelledby="rv-${o.id}-${i}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star ${n <= 4 ? 'on' : ''}" data-action="star-rate" data-target="r${i}" data-value="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</span>
         <input type="hidden" name="r${i}" value="4"></div>`).join('')}
-      <div class="field"><label for="rvc-${o.id}">Comment (optional)</label><input id="rvc-${o.id}" name="comment" placeholder="What was good or poor?"></div>
-      <button class="btn ghost" type="submit">Publish review</button>
+      <div class="field"><label for="rvc-${o.id}">${t('comment_optional')}</label><input id="rvc-${o.id}" name="comment" placeholder="${t('ph_what_was_good_or_poor')}"></div>
+      <button class="btn ghost" type="submit">${t('publish_review')}</button>
     </form>` : ''}
     ${o.review ? `<div class="banner ok" style="margin-top:12px">Review published (★${o.review.overall}).</div>` : ''}
     </section>`;
   }
   function paymentsHTML(o) {
     const mine = myParty();
-    return `<p class="tiny">Recorded is not settled — waits for the other side to confirm.</p>
-    ${o.payments.length ? `<div class="scrollx"><table class="data"><thead><tr><th>Payment</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody>
+    return `<p class="tiny">${t('x_recorded_is_not_settled_waits_for_the_other_side_to_confirm')}</p>
+    ${o.payments.length ? `<div class="scrollx"><table class="data"><thead><tr><th>${t('payment')}</th><th class="num">${t('amount')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>
     ${o.payments.map((p) => `<tr><td>${p.mode} <span class="tiny">• reported by ${esc(p.recordedBy)} · ${ago(p.at)}${p.ref ? '<br>' + esc(p.ref) : ''}</span></td><td class="num mono">${rs(p.amountPaise)}</td>
       <td><span class="chip ${p.status === 'Acknowledged' ? 'ok' : p.status === 'Disputed' ? 'out' : 'warnline'}">${p.status}</span>${p.disputeReason ? '<br><span class="tiny">' + esc(p.disputeReason) + '</span>' : ''}</td>
-      <td>${p.status === 'Recorded' && p.recordedBy !== mine ? `<span class="row wrap"><button class="btn small" type="button" data-action="payment-ack" data-order="${o.id}" data-pay="${p.id}">${t('acknowledge')}</button>
-        <button class="btn small danger" type="button" data-action="payment-dispute-open" data-order="${o.id}" data-pay="${p.id}">${t('dispute')}</button></span>` : '<span class="tiny">—</span>'}</td></tr>`).join('')}
-    </tbody></table></div><div id="dispute-box-${o.id}"></div>` : '<p class="small">No payments yet.</p>'}
+      <td>${p.status === 'Recorded' && p.recordedBy !== mine ? `<span class="row wrap"><button class="btn small" type="button" data-action="payment-ack" data-order="${o.id}" data-pay="${p.id}">${t('acknowledge')}</button>        <button class="btn small danger" type="button" data-action="payment-dispute-open" data-order="${o.id}" data-pay="${p.id}">${t('dispute')}</button></span>` : '<span class="tiny">—</span>'}</td></tr>`).join('')}
+    </tbody></table></div><div id="dispute-box-${o.id}"></div>` : `<p class="small">${t('no_payments_yet')}</p>`}
     <form data-form="payment-record" style="margin-top:10px"><input type="hidden" name="orderId" value="${o.id}">
       <div class="grid two">
-        <div class="field"><label for="pa-${o.id}">Amount (₹)</label><input id="pa-${o.id}" name="amount" type="number" min="1" step="1" required placeholder="Split payments welcome"></div>
-        <div class="field"><label for="pm-${o.id}">Mode</label><select id="pm-${o.id}" name="mode"><option>Cash</option><option>UPI</option><option>Other</option></select></div>
+        <div class="field"><label for="pa-${o.id}">${t('amount')} (₹)</label><input id="pa-${o.id}" name="amount" type="number" min="1" step="1" required placeholder="${t('ph_split_payments_welcome')}"></div>
+        <div class="field"><label for="pm-${o.id}">${t('mode')}</label><select id="pm-${o.id}" name="mode"><option>${t('cash')}</option><option>UPI</option><option>${t('other')}</option></select></div>
       </div>
-      <div class="field"><label for="pr-${o.id}">Reference / note (optional)</label><input id="pr-${o.id}" name="ref" placeholder="UPI ref, bill no.… (free text in MVP — not gateway-verified)"></div>
+      <div class="field"><label for="pr-${o.id}">${t('reference_note_optional')}</label><input id="pr-${o.id}" name="ref" placeholder="${t('ph_upi_ref_bill_no_free_text_in_mvp_not_gateway_verified')}"></div>
       <button class="btn" type="submit">${t('record_payment')}</button></form>`;
   }
 
   // ---------------- Staff (FR-LOC) ----------------
   function renderStaff(el) {
+    refreshVariantsLive();
     const q = S.ui.staffQuery || '';
     const hits = matchingVariants(q);
     const canSeeQty = S.staffPerms.stock_view;
     el.innerHTML = `
     <h1>${t('staff_title')}</h1>
-    <p class="lede">Find where things are kept.</p>
+    <p class="lede">${t('find_where_things_are_kept')}</p>
     ${banner('staff-banner', 'ok', '')}
-    <div class="searchbox" style="margin-bottom:12px">${ICONS.search}<input type="search" id="staff-search" value="${esc(q)}" placeholder="${t('where_q')}" aria-label="Staff search"></div>
+    <div class="searchbox" style="margin-bottom:12px">${ICONS.search}<input type="search" id="staff-search" value="${esc(q)}" placeholder="${t('where_q')}" aria-label="${t('aria_staff_search')}"></div>
     <div id="staff-results">${hits.map((v) => `<div class="card">
-      <div class="row between wrap"><strong>${esc(v.name)}</strong>${canSeeQty ? flagChip(v) : '<span class="chip">Qty hidden</span>'}</div>
-      <dl class="kv" style="margin-top:8px"><dt>Shelf</dt><dd><strong>${esc(v.shelf)}</strong></dd>
-      ${canSeeQty ? `<dt>In stock</dt><dd>${v.qty}</dd>` : ``}
+      <div class="row between wrap"><strong>${esc(vname(v))}</strong>${canSeeQty ? flagChip(v) : `<span class="chip">${t('qty_hidden')}</span>`}</div>
+      <dl class="kv" style="margin-top:8px"><dt>${t('shelf_x')}</dt><dd><strong>${esc(v.shelf)}</strong></dd>
+      ${canSeeQty ? `<dt>${t('in_stock')}</dt><dd>${v.qty}</dd>` : ``}
       </dl>
-    </div>`).join('') || '<div class="card empty"><div class="big">Not found</div>Try another name.</div>'}</div>`;
+    </div>`).join('') || `<div class="card empty"><div class="big">${t('not_found')}</div>${t('try_another_name')}</div>`}</div>`;
     const input = el.querySelector('#staff-search');
     let staffLiveTimer = null;
     input.addEventListener('input', () => {
@@ -1373,8 +1590,8 @@
             const v = variant(r.variantId);
             const name = r.name || (v && v.name) || r.variantId;
             const shelf = r.shelf || (v && v.shelf) || '—';
-            return `<div class="card"><div class="row between wrap"><strong>${esc(name)}</strong>${r.qty == null ? '<span class="chip">Qty hidden</span>' : ''}</div><dl class="kv" style="margin-top:8px"><dt>Shelf</dt><dd><strong>${esc(shelf)}</strong></dd>${r.qty == null ? '' : `<dt>In stock</dt><dd>${r.qty}</dd>`}</dl></div>`;
-          }).join('') || '<div class="card empty"><div class="big">Not found</div>Try another name.</div>';
+            return `<div class="card"><div class="row between wrap"><strong>${esc(name)}</strong>${r.qty == null ? `<span class="chip">${t('qty_hidden')}</span>` : ''}</div><dl class="kv" style="margin-top:8px"><dt>${t('shelf_x')}</dt><dd><strong>${esc(shelf)}</strong></dd>${r.qty == null ? '' : `<dt>${t('in_stock')}</dt><dd>${r.qty}</dd>`}</dl></div>`;
+          }).join('') || `<div class="card empty"><div class="big">${t('not_found')}</div>${t('try_another_name')}</div>`;
         } catch (_e) { /* local results already shown */ }
       }, 400);
     });
@@ -1393,16 +1610,16 @@
         <span class="tiny">${S.shop.verification === 'Verified' ? 'Verified automatically' + (S.shop.verificationMethod ? ' via ' + esc(S.shop.verificationMethod) : '') + '.' : 'Flagged — fix details to continue.'}${(S.shop.verificationReasons || []).length && S.shop.verification !== 'Verified' ? '<br>Flag reasons: ' + esc(S.shop.verificationReasons.map((r) => FLAG_REASON_LABELS[r] || r).join('; ')) : ''}</span>`;
   }
   function permissionsCardHTML() {
-    return `<section class="card"><h2>Permissions</h2>
-      ${S.role === 'Staff' ? '' : `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>Location</strong></span>
+    return `<section class="card"><h2>${t('permissions')}</h2>
+      ${S.role === 'Staff' ? '' : `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>${t('location')}</strong></span>
         <button type="button" class="btn small ${S.consents.location ? '' : 'ghost'}" data-action="consent-toggle" data-key="location" aria-pressed="${S.consents.location}">${S.consents.location ? 'Allow' : 'Deny'}</button></div>`}
-      <div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>Microphone</strong></span>
+      <div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>${t('microphone')}</strong></span>
         <button type="button" class="btn small ${S.consents.mic ? '' : 'ghost'}" data-action="consent-toggle" data-key="mic" aria-pressed="${S.consents.mic}">${S.consents.mic ? 'Allow' : 'Deny'}</button></div>
-      ${API.live && API.auth && API.auth.isSignedIn() ? `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>Signed in</strong></span>
-        <button type="button" class="btn small ghost" data-action="sign-out">Sign out</button></div>` : ''}
+      ${API.live && API.auth && API.auth.isSignedIn() ? `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>${t('signed_in')}</strong></span>
+        <button type="button" class="btn small ghost" data-action="sign-out">${t('sign_out')}</button></div>` : ''}
       <hr class="divider">
-      <div class="row between wrap"><span class="small">Waiting to sync: <strong>${S.syncQueue.length}</strong></span>
-        <span class="row wrap"><button class="btn small ghost" type="button" data-action="sync-now">Sync now</button>
+      <div class="row between wrap"><span class="small">${t('x_waiting_to_sync')} <strong>${S.syncQueue.length}</strong></span>
+        <span class="row wrap"><button class="btn small ghost" type="button" data-action="sync-now">${t('sync_now')}</button>
         <button class="btn small danger" type="button" data-action="reset-demo">${t('reset_demo')}</button></span></div>
     </section>`;
   }
@@ -1413,22 +1630,22 @@
   }
   function renderSupplierProfile(el) {
     el.innerHTML = `
-    <h1>Supplier profile</h1>
+    <h1>${t('supplier_profile')}</h1>
     ${banner('more-banner', 'ok', '')}
     <section class="card"><div class="row wrap profile-head" style="gap:14px;align-items:center">
       <div class="profile-photo-big">${esc(String(S.supplier.name || 'S').charAt(0))}</div>
       <span><strong style="font-size:19px">${esc(S.supplier.name)}</strong><br>
       <span class="vchip ${S.shop.verification === 'Verified' ? 'verified' : 'pending'}">${esc(S.shop.verification)}</span>
       <span class="small">Supplier · ${esc(S.shop.category)}</span></span>
-      <button type="button" class="edit-btn" data-action="profile-edit-open" aria-label="Edit profile" title="Edit profile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F74BA" stroke-width="2" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button></div>
+      <button type="button" class="edit-btn" data-action="profile-edit-open" aria-label="${t('aria_edit_profile')}" title="${t('aria_edit_profile')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F74BA" stroke-width="2" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button></div>
       <dl class="kv" style="margin-top:12px">
-        <dt>Business name</dt><dd><strong>${esc(S.supplier.name)}</strong></dd>
-        <dt>GSTIN</dt><dd>${esc(S.shop.gstin || 'Not provided')}</dd>
-        <dt>Category</dt><dd>${esc(S.shop.category)}</dd>
-        <dt>Location</dt><dd>${esc(S.shop.address)}</dd>
-        <dt>Phone</dt><dd>${esc(S.shop.phone)} · ${esc(S.shop.owner)}</dd>
-        <dt>Service area</dt><dd>${esc(String(S.supplier.areaText).replace(/\s*within\s*\d+(?:\.\d+)?\s*km\s*$/i, '').trim() || 'Madurai')} · within ${S.supplier.radiusKm} km</dd>
-        <dt>Status</dt><dd>${statusLineHTML()}</dd>
+        <dt>${t('business_name')}</dt><dd><strong>${esc(S.supplier.name)}</strong></dd>
+        <dt>${t('gstin')}</dt><dd>${esc(S.shop.gstin || t('x_not_provided'))}</dd>
+        <dt>${t('category')}</dt><dd>${esc(S.shop.category)}</dd>
+        <dt>${t('location')}</dt><dd>${esc(S.shop.address)}</dd>
+        <dt>${t('phone')}</dt><dd>${esc(S.shop.phone)} · ${esc(S.shop.owner)}</dd>
+        <dt>${t('service_area')}</dt><dd>${esc(String(S.supplier.areaText).replace(/\s*within\s*\d+(?:\.\d+)?\s*km\s*$/i, '').trim() || 'Madurai')} · within ${S.supplier.radiusKm} km</dd>
+        <dt>${t('status')}</dt><dd>${statusLineHTML()}</dd>
       </dl>
     </section>
     ${permissionsCardHTML()}`;
@@ -1436,24 +1653,24 @@
   function renderStaffProfile(el) {
     const m = staffMember();
     el.innerHTML = `
-    <h1>My profile</h1>
+    <h1>${t('my_profile')}</h1>
     ${banner('more-banner', 'ok', '')}
     <section class="card"><div class="row wrap profile-head" style="gap:14px;align-items:center">
       <div class="profile-photo-big">${esc(String(m.name || 'S').charAt(0))}</div>
       <span><strong style="font-size:19px">${esc(m.name)}</strong><br>
       <span class="chip ${m.status === 'Active' ? 'ok' : ''}">${esc(m.status)}</span>
-      <span class="small">Staff · ${esc(S.shop.category)}</span></span></div>
+      <span class="small">${t('staff')} · ${esc(S.shop.category)}</span></span></div>
       <dl class="kv" style="margin-top:12px">
-        <dt>Name</dt><dd><strong>${esc(m.name)}</strong></dd>
-        <dt>Mobile</dt><dd>${esc(m.mobile)}</dd>
-        <dt>Shop</dt><dd>${esc(S.shop.name)}</dd>
-        <dt>Shop category</dt><dd>${esc(S.shop.category)}</dd>
-        <dt>Location</dt><dd>${esc(S.shop.address)}</dd>
-        <dt>Permission</dt><dd>${esc(m.perms)}</dd>
-        <dt>Status</dt><dd><span class="chip ${m.status === 'Active' ? 'ok' : ''}">${esc(m.status)}</span> <span class="tiny">Works at ${esc(S.shop.name)}</span></dd>
+        <dt>${t('name')}</dt><dd><strong>${esc(m.name)}</strong></dd>
+        <dt>${t('mobile')}</dt><dd>${esc(m.mobile)}</dd>
+        <dt>${t('shop')}</dt><dd>${esc(S.shop.name)}</dd>
+        <dt>${t('shop_category')}</dt><dd>${esc(S.shop.category)}</dd>
+        <dt>${t('location')}</dt><dd>${esc(S.shop.address)}</dd>
+        <dt>${t('permission')}</dt><dd>${esc(m.perms)}</dd>
+        <dt>${t('status')}</dt><dd><span class="chip ${m.status === 'Active' ? 'ok' : ''}">${esc(m.status)}</span> <span class="tiny">Works at ${esc(S.shop.name)}</span></dd>
       </dl>
     </section>
-    <section class="card"><h2>Shop Staff</h2>
+    <section class="card"><h2>${t('shop_staff')}</h2>
       ${S.memberships.map((x) => `<div class="row between wrap" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(x.name)}</strong> <span class="small">${esc(x.mobile)}</span><br><span class="tiny">${esc(x.perms)}</span></span><span class="chip ${x.status === 'Active' ? 'ok' : ''}">${esc(x.status)}</span></div>`).join('')}
     </section>
     ${permissionsCardHTML()}`;
@@ -1462,50 +1679,50 @@
     const cfg = API.config || {};
     const photo = shopPhoto();
     el.innerHTML = `
-    <h1>Profile</h1>
+    <h1>${t('profile')}</h1>
     ${banner('more-banner', 'ok', '')}
     <section class="card"><div class="row wrap profile-head" style="gap:14px;align-items:center">
       <div class="profile-photo-big">${photo ? `<img alt="Shop photo" src="${photo}">` : esc(String(S.shop.name || 'K').charAt(0))}</div>
       <span><strong style="font-size:19px">${esc(S.shop.name)}</strong><br>
       <span class="vchip ${S.shop.verification === 'Verified' ? 'verified' : 'pending'}">${esc(S.shop.verification)}</span>
       <span class="small">${esc(S.role)} · ${esc(S.shop.category)}</span></span>
-      <button type="button" class="edit-btn" data-action="profile-edit-open" aria-label="Edit profile" title="Edit profile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F74BA" stroke-width="2" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button></div>
+      <button type="button" class="edit-btn" data-action="profile-edit-open" aria-label="${t('aria_edit_profile')}" title="${t('aria_edit_profile')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F74BA" stroke-width="2" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button></div>
       <dl class="kv" style="margin-top:12px">
-        <dt>Shop name</dt><dd><strong>${esc(S.shop.name)}</strong></dd>
-        <dt>GSTIN</dt><dd>${esc(S.shop.gstin || 'Not provided')}</dd>
-        <dt>Category</dt><dd>${esc(S.shop.category)}</dd>
-        <dt>Location</dt><dd>${esc(S.shop.address)}</dd>
-        <dt>Phone</dt><dd>${esc(S.shop.phone)} · ${esc(S.shop.owner)}</dd>
+        <dt>${t('shop_name')}</dt><dd><strong>${esc(S.shop.name)}</strong></dd>
+        <dt>${t('gstin')}</dt><dd>${esc(S.shop.gstin || t('x_not_provided'))}</dd>
+        <dt>${t('category')}</dt><dd>${esc(S.shop.category)}</dd>
+        <dt>${t('location')}</dt><dd>${esc(S.shop.address)}</dd>
+        <dt>${t('phone')}</dt><dd>${esc(S.shop.phone)} · ${esc(S.shop.owner)}</dd>
         ${S.role === 'Supplier'
-          ? `<dt>Delivery persons</dt><dd>${(S.deliveryPersons || []).length ? S.deliveryPersons.map((d) => esc(d.name)).join(', ') : 'None yet'}</dd>`
-          : `<dt>Staff</dt><dd>${S.memberships.length ? S.memberships.map((m) => esc(m.name)).join(', ') : 'No staff yet'}</dd>`}
-        <dt>Status</dt><dd><span class="vchip ${S.shop.verification === 'Verified' ? 'verified' : 'pending'}">${esc(S.shop.verification)}</span>
+          ? `<dt>${t('delivery_persons')}</dt><dd>${(S.deliveryPersons || []).length ? S.deliveryPersons.map((d) => esc(d.name)).join(', ') : t('x_none_yet')}</dd>`
+          : `<dt>${t('staff')}</dt><dd>${S.memberships.length ? S.memberships.map((m) => esc(m.name)).join(', ') : t('no_staff_yet')}</dd>`}
+        <dt>${t('status')}</dt><dd><span class="vchip ${S.shop.verification === 'Verified' ? 'verified' : 'pending'}">${esc(S.shop.verification)}</span>
         <span class="tiny">${S.shop.verification === 'Verified' ? 'Verified automatically' + (S.shop.verificationMethod ? ' via ' + esc(S.shop.verificationMethod) : '') + '.' : 'Flagged — fix details to continue.'}${(S.shop.verificationReasons || []).length && S.shop.verification !== 'Verified' ? '<br>Flag reasons: ' + esc(S.shop.verificationReasons.map((r) => FLAG_REASON_LABELS[r] || r).join('; ')) : ''}</span></dd>
       </dl>
     </section>
     ${S.role === 'Supplier' ? `
-    <section class="card"><h2>Delivery persons</h2>
-      ${(S.deliveryPersons || []).map((d) => `<div class="row between wrap" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(d.name)}</strong> <span class="small">${esc(d.mobile)}</span><br><span class="tiny">${esc(d.vehicleNo)}</span></span></div>`).join('') || '<p class="small">No delivery persons yet.</p>'}
+    <section class="card"><h2>${t('delivery_persons')}</h2>
+      ${(S.deliveryPersons || []).map((d) => `<div class="row between wrap" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(d.name)}</strong> <span class="small">${esc(d.mobile)}</span><br><span class="tiny">${esc(d.vehicleNo)}</span></span></div>`).join('') || `<p class="small">${t('no_delivery_persons_yet')}</p>`}
       <form data-form="delivery-person-add" class="row wrap" style="margin-top:10px;align-items:end">
-        <div class="field" style="margin:0;flex:1;min-width:140px"><label for="dp-name">Name</label><input id="dp-name" name="name" required placeholder="Delivery person name"></div>
-        <div class="field" style="margin:0;flex:1;min-width:140px"><label for="dp-mobile">Mobile number</label><input id="dp-mobile" name="mobile" type="tel" required placeholder="+91 …"></div>
-        <div class="field" style="margin:0;flex:1;min-width:140px"><label for="dp-vehicle">Vehicle number</label><input id="dp-vehicle" name="vehicleNo" required placeholder="TN 59 AB 4821"></div>
-        <button class="btn" type="submit">Add delivery person</button></form>
-      <p class="tiny">Pick a delivery person from this list when dispatching an order.</p>
+        <div class="field" style="margin:0;flex:1;min-width:140px"><label for="dp-name">${t('name')}</label><input id="dp-name" name="name" required placeholder="${t('ph_delivery_person_name')}"></div>
+        <div class="field" style="margin:0;flex:1;min-width:140px"><label for="dp-mobile">${t('mobile_number')}</label><input id="dp-mobile" name="mobile" type="tel" required placeholder="+91 …"></div>
+        <div class="field" style="margin:0;flex:1;min-width:140px"><label for="dp-vehicle">${t('vehicle_number')}</label><input id="dp-vehicle" name="vehicleNo" required placeholder="TN 59 AB 4821"></div>
+        <button class="btn" type="submit">${t('add_delivery_person')}</button></form>
+      <p class="tiny">${t('x_pick_a_delivery_person_from_this_list_when_dispatching_an_order')}</p>
     </section>` : `
-    <section class="card"><h2>Shop Staff</h2>
-      ${S.memberships.map((m) => `<div class="row between wrap" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(m.name)}</strong> <span class="small">${esc(m.mobile)}</span><br><span class="tiny">${esc(m.perms)}</span></span><span class="chip ${m.status === 'Active' ? 'ok' : ''}">${esc(m.status)}</span></div>`).join('') || '<p class="small">No staff yet.</p>'}
+    <section class="card"><h2>${t('shop_staff')}</h2>
+      ${S.memberships.map((m) => `<div class="row between wrap" style="padding:7px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(m.name)}</strong> <span class="small">${esc(m.mobile)}</span><br><span class="tiny">${esc(m.perms)}</span></span><span class="chip ${m.status === 'Active' ? 'ok' : ''}">${esc(m.status)}</span></div>`).join('') || `<p class="small">${t('no_staff_yet')}</p>`}
       <form data-form="membership-invite" class="row wrap" style="margin-top:10px;align-items:end">
-        <div class="field" style="margin:0;flex:1;min-width:160px"><label for="mi-mobile">Invite by mobile</label><input id="mi-mobile" name="mobile" type="tel" required placeholder="+91 …"></div>
-        <div class="field" style="margin:0;flex:1;min-width:160px"><label for="mi-perm">Permissions</label><select id="mi-perm" name="perms"><option>Shelf search only</option><option>Stock view · Shelf search</option><option>Stock view · Stock help · Shelf search</option></select></div>
-        <button class="btn" type="submit">Invite staff</button></form>
-      <p class="tiny">Staff cannot see payments.</p>
+        <div class="field" style="margin:0;flex:1;min-width:160px"><label for="mi-mobile">${t('invite_by_mobile')}</label><input id="mi-mobile" name="mobile" type="tel" required placeholder="+91 …"></div>
+        <div class="field" style="margin:0;flex:1;min-width:160px"><label for="mi-perm">${t('permissions')}</label><select id="mi-perm" name="perms"><option>${t('shelf_search_only')}</option><option>${t('stock')} view · Shelf search</option><option>${t('stock')} view · Stock help · Shelf search</option></select></div>
+        <button class="btn" type="submit">${t('invite_staff')}</button></form>
+      <p class="tiny">${t('staff_cannot_see_payments')}</p>
     </section>`}
     ${S.role === 'Staff' ? `
-    <section class="card"><h2>Your permissions</h2>
+    <section class="card"><h2>${t('your_permissions')}</h2>
       ${[['stock_view', 'See stock quantities'], ['stock_edit', 'Help with stock entry'], ['location_edit', 'Edit shelf locations']].map(([k, label]) => `
       <label class="toggle-row"><input type="checkbox" name="staffperm" value="${k}" ${S.staffPerms[k] ? 'checked' : ''}> ${label} <span class="tiny">(${k})</span></label>`).join('')}
-      <p class="tiny">Payments are never shown to staff.</p>
+      <p class="tiny">${t('payments_are_never_shown_to_staff')}</p>
     </section>` : ''}
     ${permissionsCardHTML()}`;
   }
@@ -1526,6 +1743,14 @@
     pill.classList.toggle('live', API.live);
     const langCode = document.getElementById('lang-code');
     if (langCode) langCode.textContent = S.lang === 'ta' ? 'த' : 'EN';
+    const drn = document.getElementById('demo-role-note');
+    if (drn) drn.textContent = t('x_demo_role_preview');
+    const lb = document.getElementById('lang-btn');
+    if (lb) { lb.setAttribute('aria-label', t('language')); lb.title = t('language'); }
+    const nb = document.getElementById('notif-btn');
+    if (nb) nb.setAttribute('aria-label', t('notif_title'));
+    const pb = document.getElementById('profile-btn');
+    if (pb) pb.setAttribute('aria-label', t('profile'));
     document.querySelectorAll('#role-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === S.role)));
     const vchip = document.getElementById('vchip');
     vchip.className = 'vchip ' + (S.shop.verification === 'Verified' ? 'verified' : 'pending');
@@ -1592,8 +1817,8 @@
       }
       else if (a === 'open-profile') go('profile');
       else if (a === 'stock-add-open') openPopup(popupHTMLFor('stock-add'), t('add_stock'), 'stock-add');
-      else if (a === 'stock-count-open') openPopup(popupHTMLFor('stock-count'), 'Count stock', 'stock-count');
-      else if (a === 'stock-new-open') openPopup(popupHTMLFor('stock-new'), 'New item', 'stock-new');
+      else if (a === 'stock-count-open') openPopup(popupHTMLFor('stock-count'), t('count_stock'), 'stock-count');
+      else if (a === 'stock-new-open') openPopup(popupHTMLFor('stock-new'), t('new_item'), 'stock-new');
       else if (a === 'profile-edit-open') openPopup(popupHTMLFor('profile-edit'), 'Edit profile', 'profile-edit');
       else if (a === 'supplier-open') openPopup(popupHTMLFor('supplier', el.dataset.name), el.dataset.name, 'supplier', el.dataset.name);
       else if (a === 'reqline-add') {
@@ -1617,21 +1842,35 @@
       }
       else if (a === 'go') go(el.dataset.view);
       else if (a === 'goto-action') {
-        go(el.dataset.view, { order: el.dataset.order || undefined, req: el.dataset.req || undefined, variant: el.dataset.variant || undefined });
-        openTargetPopups({ order: el.dataset.order || undefined, req: el.dataset.req || undefined, variant: el.dataset.variant || undefined });
+        const view = el.dataset.view;
+        const variantId = el.dataset.variant || undefined;
+        go(view, { order: el.dataset.order || undefined, req: el.dataset.req || undefined, variant: variantId });
+        if (view === 'procure' && variantId) {
+          // To-do "Buy urgently"/"Buy now" lands directly on the Buy Stock
+          // form with the tapped item preselected — no variant popup
+          // blocking the way. Seed reqLines explicitly: renderProcure's
+          // preferred-item pick skips provisional (shop-created) variants,
+          // so relying on selectedVariant alone preselects the wrong item
+          // when the tapped variant is provisional (e.g. in-house Sugar).
+          S.ui.reqLines = [{ variantId, qty: 25 }];
+          save();
+          renderAll();
+        } else {
+          openTargetPopups({ order: el.dataset.order || undefined, req: el.dataset.req || undefined, variant: variantId });
+        }
       }
       else if (a === 'open-variant') { S.ui.selectedVariant = el.dataset.id; save(); openPopup(popupHTMLFor('variant', el.dataset.id), byName(el.dataset.id), 'variant', el.dataset.id); }
       else if (a === 'inv-filter') { S.ui.invFilter = el.dataset.f; save(); renderAll(); }
-      else if (a === 'open-request') { S.ui.selectedRequest = el.dataset.id; save(); openPopup(popupHTMLFor('request', el.dataset.id), el.dataset.id, 'request', el.dataset.id); }
+      else if (a === 'open-request') { S.ui.selectedRequest = el.dataset.id; save(); openPopup(popupHTMLFor('request', el.dataset.id), el.dataset.id, 'request', el.dataset.id); refreshBidCardsLive(el.dataset.id); }
       else if (a === 'open-order') { S.ui.selectedOrder = el.dataset.id; save(); openPopup(popupHTMLFor('order', el.dataset.id), el.dataset.id, 'order', el.dataset.id); }
       else if (a === 'onb-lang') { const mob = document.querySelector('#ob-mobile'); if (mob) S.ui.onbDraft.mobile = mob.value; S.lang = el.dataset.lang; save(); renderAll(); }
       else if (a === 'onb-geolocate') {
         const st = document.getElementById('onb-geo-status');
-        if (!navigator.geolocation) { if (st) st.textContent = 'Location not available — type the address instead.'; return; }
+        if (!navigator.geolocation) { if (st) st.textContent = t('tc_location_not_available_type_the_address_instead'); return; }
         try {
           const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 8000 }));
           S.ui.onbDraft.lat = pos.coords.latitude; S.ui.onbDraft.lng = pos.coords.longitude; save(); renderAll();
-        } catch (_e) { if (st) st.textContent = 'Could not get location — type the address instead.'; }
+        } catch (_e) { if (st) st.textContent = t('tc_could_not_get_location_type_the_address_instead'); }
       }
       else if (a === 'onb-back') { S.ui.onbStep = Math.max(1, S.ui.onbStep - 1); save(); renderAll(); }
       else if (a === 'onb-resend') {
@@ -1659,15 +1898,15 @@
         if (done) {
           done.hidden = false;
           if (result.status === 'Verified') {
-            const how = result.method === 'GSTIN_DB' ? 'GST number found.' : 'Photo + name + address received.';
-            done.innerHTML = `<div class="banner ok" style="margin-top:12px"><strong>Verified ✓</strong> ${how} You can start now.<br><button class="btn" type="button" data-action="enter-app" style="margin-top:10px">Start using K-Assist</button></div>`;
+            const how = result.method === 'GSTIN_DB' ? t('x_gst_found') : t('x_photo_name_addr');
+            done.innerHTML = `<div class="banner ok" style="margin-top:12px"><strong>${t('x_verified')}</strong> ${how} You can start now.<br><button class="btn" type="button" data-action="enter-app" style="margin-top:10px">${t('start_using_k_assist')}</button></div>`;
           } else {
-            done.innerHTML = `<div class="banner warn" style="margin-top:12px"><strong>Flagged for further checks.</strong> ${result.reasons.map((r) => FLAG_REASON_LABELS[r] || r).join('; ')}. Fix steps 2–3 and try again.<br><button class="btn ghost" type="button" data-action="onb-back" style="margin-top:10px">Back</button></div>`;
+            done.innerHTML = `<div class="banner warn" style="margin-top:12px"><strong>${t('flagged_for_further_checks')}</strong> ${result.reasons.map((r) => FLAG_REASON_LABELS[r] || r).join('; ')} ${t('x_fix_steps_2_3')}<br><button class="btn ghost" type="button" data-action="onb-back" style="margin-top:10px">${t('back')}</button></div>`;
           }
         }
       }
       else if (a === 'enter-app') {
-        if (S.shop.verification !== 'Verified') throw err('BLOCKED', 'Not verified yet. Fix details and try again.');
+        if (S.shop.verification !== 'Verified') throw err('BLOCKED', t('e_not_verified_yet_fix_details_and_try_again'));
         if (S.ui.onbDraft && S.ui.onbDraft.atype) S.role = S.ui.onbDraft.atype;
         if (S.ui.onbDraft.photoDataUrl) S.shop.photoDataUrl = S.ui.onbDraft.photoDataUrl;
         S.onboardingDone = true; S.ui.view = 'home'; save(); renderAll();
@@ -1676,23 +1915,23 @@
         const m = S.movements.find((x) => x.id === el.dataset.id);
         if (m && !reversalOf(m)) {
           await commit('inventory.reverse', { movementId: m.id, reason: 'Undo from Recent sales' }, uid('idem'));
-          ok('Undone. Stock fixed.');
+          ok(t('m_undone_stock_fixed'));
         }
       }
       else if (a === 'movement-redo') {
         const m = S.movements.find((x) => x.id === el.dataset.id);
         if (m && m.type === 'Reversal' && !reversalOf(m)) {
           await commit('inventory.redo', { movementId: m.id, reason: 'Redo of undone transaction' }, uid('idem'));
-          ok('Redone. Stock restored.');
+          ok(t('m_redone_stock_restored'));
         }
       }
       else if (a === 'reverse-open') {
         const m = S.movements.find((x) => x.id === el.dataset.mid);
         const box = document.getElementById('reverse-box');
         if (box && m) box.innerHTML = `<form data-form="inventory-reverse" style="margin-top:10px"><input type="hidden" name="movementId" value="${m.id}">
-          <div class="banner warn">Undo <strong>${esc(m.type)} ${m.delta > 0 ? '+' : ''}${m.delta}</strong> of ${esc(byName(m.variantId))}?</div>
-          <div class="field"><label for="rev-reason">Reason (required)</label><input id="rev-reason" name="reason" required placeholder="e.g. wrong quantity entered"></div>
-          <button class="btn danger" type="submit">Add reversal movement</button></form>`;
+          <div class="banner warn">${t('undo')} <strong>${esc(m.type)} ${m.delta > 0 ? '+' : ''}${m.delta}</strong> of ${esc(byName(m.variantId))}?</div>
+          <div class="field"><label for="rev-reason">${t('reason_required')}</label><input id="rev-reason" name="reason" required placeholder="${t('ph_e_g_wrong_quantity_entered')}"></div>
+          <button class="btn danger" type="submit">${t('add_reversal_movement')}</button></form>`;
       }
       else if (a === 'bid-select') {
         const mode = el.dataset.mode === 'followup' ? 'accept-available' : el.dataset.mode;
@@ -1700,25 +1939,25 @@
         if (el.dataset.mode === 'followup') { const r = S.requests.find((x) => x.id === el.dataset.req); const b = r.bids.find((x) => x.id === el.dataset.bid); const rem = r.qty - b.avail; if (rem > 0) await commit('request.followup', { requestId: r.id, bidId: b.id, closesAt: new Date(Date.now() + 24 * 3600e3).toISOString() }, uid('idem')); }
         S.ui.selectedOrder = res.ref; closePopup(); go('orders'); openPopup(popupHTMLFor('order', res.ref), res.ref, 'order', res.ref); showBanner('ord-banner', 'ok', `Order ${res.ref} created. Waiting for supplier.`);
       }
-      else if (a === 'request-rerun') { await commit('request.rerun', { requestId: el.dataset.id }, idemFor(el)); S.ui.selectedRequest = el.dataset.id; ok('Asking again.'); }
-      else if (a === 'request-close') { await commit('request.close', { requestId: el.dataset.id }, idemFor(el)); ok('Bidding closed.'); }
-      else if (a === 'request-cancel') { await commit('request.cancel', { requestId: el.dataset.id }, idemFor(el)); ok('Closed.'); }
-      else if (a === 'bid-withdraw') { await commit('supplier.bid.withdraw', { requestId: el.dataset.req, bidId: el.dataset.bid }, idemFor(el)); ok('Bid withdrawn.'); }
-      else if (a === 'order-accept') { await commit('order.transition', { orderId: el.dataset.id, action: 'accept' }, idemFor(el)); ok('Order accepted.'); }
+      else if (a === 'request-rerun') { await commit('request.rerun', { requestId: el.dataset.id }, idemFor(el)); S.ui.selectedRequest = el.dataset.id; ok(t('m_asking_again')); }
+      else if (a === 'request-close') { await commit('request.close', { requestId: el.dataset.id }, idemFor(el)); ok(t('m_bidding_closed')); }
+      else if (a === 'request-cancel') { await commit('request.cancel', { requestId: el.dataset.id }, idemFor(el)); ok(t('closed')); }
+      else if (a === 'bid-withdraw') { await commit('supplier.bid.withdraw', { requestId: el.dataset.req, bidId: el.dataset.bid }, idemFor(el)); ok(t('m_bid_withdrawn')); }
+      else if (a === 'order-accept') { await commit('order.transition', { orderId: el.dataset.id, action: 'accept' }, idemFor(el)); ok(t('m_order_accepted')); }
       else if (a === 'receipt-full') {
         const o = S.orders.find((x) => x.id === el.dataset.id);
         const qty = Math.max(0, o.dispatchedCum - o.receivedCum) || outstanding(o);
-        if (!qty) throw err('VALIDATION', 'Nothing is waiting to be received on this load.');
+        if (!qty) throw err('VALIDATION', t('e_nothing_is_waiting_to_be_received_on_this_load'));
         const res = await commit('receipt.confirm', { orderId: o.id, qty, extra: false }, idemFor(el));
-        ok(`Received ${qty}. ${outstanding(o)} left.`);
+        ok(`${t('x_received_cap')} ${qty}. ${outstanding(o)} ${t('x_left')}.`);
       }
-      else if (a === 'payment-ack') { await commit('payment.act', { orderId: el.dataset.order, paymentId: el.dataset.pay, action: 'ack' }, idemFor(el)); ok('Payment confirmed.'); }
+      else if (a === 'payment-ack') { await commit('payment.act', { orderId: el.dataset.order, paymentId: el.dataset.pay, action: 'ack' }, idemFor(el)); ok(t('m_payment_confirmed')); }
       else if (a === 'payment-dispute-open') {
         const box = document.getElementById('dispute-box-' + el.dataset.order);
         if (box) box.innerHTML = `<form data-form="payment-dispute" style="margin-top:8px"><input type="hidden" name="orderId" value="${el.dataset.order}"><input type="hidden" name="paymentId" value="${el.dataset.pay}">
-          <div class="banner warn">Reason needed.</div>
-          <div class="field"><label for="dp-reason">Dispute reason</label><input id="dp-reason" name="reason" required placeholder="e.g. Amount differs from what was paid"></div>
-          <button class="btn danger" type="submit">Dispute this payment</button></form>`;
+          <div class="banner warn">${t('reason_needed')}</div>
+          <div class="field"><label for="dp-reason">${t('dispute_reason')}</label><input id="dp-reason" name="reason" required placeholder="${t('ph_e_g_amount_differs_from_what_was_paid')}"></div>
+          <button class="btn danger" type="submit">${t('dispute_this_payment')}</button></form>`;
       }
       else if (a === 'notif-read') {
         const n = S.notifications.find((x) => x.id === el.dataset.id);
@@ -1731,17 +1970,17 @@
         if (API.live && ids.length) { const sid = await ensureShopId(); if (sid) API.post('/notifications/read', { shopId: sid, ids }, uid('idem')).catch(() => {}); }
       }
       else if (a === 'sync-now') {
-        if (!navigator.onLine) { showBanner('more-banner', 'warn', 'Still offline. Saved on this phone.'); return; }
+        if (!navigator.onLine) { showBanner('more-banner', 'warn', t('bn_still_offline_saved_on_this_phone')); return; }
         const n = S.syncQueue.length; S.syncQueue = []; save(); renderAll(); showBanner('more-banner', 'ok', n ? `Synced ${n} item(s).` : 'All synced.');
       }
-      else if (a === 'sign-out') { await API.auth.logout(); delete S.shopId; S.onboardingDone = false; S.ui.onbStep = 1; S.ui.onbDraft = {}; S.ui.otpAttempts = 0; save(); renderAll(); showBanner('onb-banner', 'info', 'Signed out on this device.'); }
-      else if (a === 'reset-demo') { localStorage.removeItem(LS_KEY); S = window.KASSIST_SEED(); S.ui = { view: 'home', selectedVariant: null, selectedOrder: null, selectedRequest: null, invFilter: 'all', invQuery: '', sortBids: 'price', staffQuery: 'shampoo', onbStep: 1, onbDraft: {}, otpAttempts: 0 }; save(); renderAll(); }
+      else if (a === 'sign-out') { await API.auth.logout(); delete S.shopId; S.onboardingDone = false; S.ui.onbStep = 1; S.ui.onbDraft = {}; S.ui.otpAttempts = 0; save(); renderAll(); showBanner('onb-banner', 'info', t('bn_signed_out_on_this_device')); }
+      else if (a === 'reset-demo') { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY + '.bak'); S = window.KASSIST_SEED(); S.ui = { view: 'home', selectedVariant: null, selectedOrder: null, selectedRequest: null, invFilter: 'all', invQuery: '', sortBids: 'price', staffQuery: 'shampoo', onbStep: 1, onbDraft: {}, otpAttempts: 0 }; save(); renderAll(); }
       else if (a === 'native-photo') {
         const N = window.KASSIST_NATIVE;
         if (!N || !N.isNative) throw err('NATIVE_ONLY', 'The Android camera is available inside the installed Android app. In this browser preview, use the file upload above.');
-        if (!N.ready) throw err('NATIVE_NOT_READY', 'Android plugins are still starting — wait a second and tap again.');
+        if (!N.ready) throw err('NATIVE_NOT_READY', t('e_android_plugins_are_still_starting_wait_a_second_and_tap_again'));
         const dataUrl = await N.takePhoto('camera');
-        if (!dataUrl) throw err('CAMERA_CANCELLED', 'No photo taken.');
+        if (!dataUrl) throw err('CAMERA_CANCELLED', t('e_no_photo_taken'));
         // Persist into the draft store: the WebView may reload on return from
         // the camera activity, which would lose a DOM-only preview.
         if (el.dataset.target === 'onb') S.ui.onbDraft.photoDataUrl = dataUrl;
@@ -1758,8 +1997,8 @@
       else if (a === 'native-push') {
         const N = window.KASSIST_NATIVE;
         const status = document.getElementById('push-status');
-        if (!N || !N.isNative) { if (status) status.textContent = 'Push registration is available inside the Android app only.'; return; }
-        if (!N.ready) { if (status) status.textContent = 'Android plugins are still starting — try again in a second.'; return; }
+        if (!N || !N.isNative) { if (status) status.textContent = t('tc_push_registration_is_available_inside_the_android_app_only'); return; }
+        if (!N.ready) { if (status) status.textContent = t('tc_android_plugins_are_still_starting_try_again_in_a_second'); return; }
         const res = await N.enablePush();
         if (res.granted && res.token && API.live && API.push) { try { await API.push.registerToken(res.token); } catch (_e) { /* registration endpoint pending; token stays on device */ } }
         if (status) status.textContent = res.granted ? (res.token ? 'Push enabled on this device. Token saved locally for the backend (T-AWS-12) — delivery itself is not live yet.' : 'Permission granted, but no token arrived (FCM needs google-services.json from the AWS lane).') : 'Push permission was not granted.';
@@ -1815,12 +2054,12 @@
     try {
       if (kind === 'otp-request') {
         const mobile = formVal(form, 'mobile').replace(/\s/g, '');
-        if (!/^(\+91)?[6-9]\d{9}$/.test(mobile)) throw err('VALIDATION', 'Enter a valid 10-digit mobile number.');
+        if (!/^(\+91)?[6-9]\d{9}$/.test(mobile)) throw err('VALIDATION', t('e_enter_a_valid_10_digit_mobile_number'));
         if (API.live) await API.auth.requestOtp(mobile);
         S.ui.onbDraft.mobile = formVal(form, 'mobile'); S.ui.onbDraft.otpSent = true; S.ui.otpAttempts = 0; save(); renderAll();
         showBanner('onb-banner', 'info', API.live && !API.demoAuth ? `Code sent to ${esc(mobile)}.` : `Code sent to ${esc(mobile)}. Demo code: <strong>123456</strong>`);
       } else if (kind === 'otp-verify') {
-        if (S.ui.otpAttempts >= 3) throw err('THROTTLED', 'Too many wrong tries — resend a fresh code and wait a minute.');
+        if (S.ui.otpAttempts >= 3) throw err('THROTTLED', t('e_too_many_wrong_tries_resend_a_fresh_code_and_wait_a_minute'));
         try {
           await API.auth.verifyOtp(formVal(form, 'code'));
         } catch (e) {
@@ -1834,8 +2073,8 @@
         S.ui.onbStep = 2; save(); renderAll();
       } else if (kind === 'onb-type') {
         const shopname = formVal(form, 'shopname'); const address = formVal(form, 'address');
-        if (!shopname) throw err('VALIDATION', 'Shop name is required (step 2 — shop details).');
-        if (!address) throw err('VALIDATION', 'Shop location/address is required (step 2 — shop details).');
+        if (!shopname) throw err('VALIDATION', t('e_shop_name_is_required_step_2_shop_details'));
+        if (!address) throw err('VALIDATION', t('e_shop_location_address_is_required_step_2_shop_details'));
         S.ui.onbDraft.atype = formVal(form, 'atype') || 'Retailer'; S.ui.onbDraft.category = formVal(form, 'category') || 'Grocery';
         S.ui.onbDraft.shopname = shopname; S.ui.onbDraft.address = address;
         S.ui.onbStep = 3; save(); renderAll();
@@ -1852,18 +2091,18 @@
         S.ui.onbStep = 4; save(); renderAll();
       } else if (kind === 'inventory-add') {
         const qty = parseInt(formVal(form, 'qty'), 10);
-        if (!qty || qty < 1) throw err('VALIDATION', 'Quantity must be at least 1.');
+        if (!qty || qty < 1) throw err('VALIDATION', t('e_quantity_must_be_at_least_1'));
         const v = findVariantByName(formVal(form, 'variantName'));
-        if (!v) throw err('VALIDATION', 'Pick an item from the list.');
+        if (!v) throw err('VALIDATION', t('e_pick_an_item_from_the_list'));
         await commit('inventory.add', { variantId: v.id, qty, kind: formVal(form, 'kind') || 'Purchase', note: null }, idemFor(form));
         S.ui.selectedVariant = v.id; closePopup();
         ok(`Added. Now ${variant(v.id).qty} in stock.`);
       } else if (kind === 'reconcile') {
         const v = findVariantByName(formVal(form, 'variantName'));
-        if (!v) throw err('VALIDATION', 'Pick an item from the list.');
+        if (!v) throw err('VALIDATION', t('e_pick_an_item_from_the_list'));
         const counted = parseInt(formVal(form, 'counted'), 10);
         const delta = counted - v.qty;
-        if (!delta) { showBanner('inv-banner', 'info', 'Count is correct.'); return; }
+        if (!delta) { showBanner('inv-banner', 'info', t('bn_count_is_correct')); return; }
         if (!confirm(`System shows ${v.qty}, you counted ${counted}. Post an Adjustment of ${delta > 0 ? '+' : ''}${delta}?`)) return;
         await commit('inventory.reconcile', { variantId: v.id, counted }, idemFor(form));
         closePopup();
@@ -1873,27 +2112,27 @@
         const shelfVal = formatRackShelf(formVal(form, 'rack'), formVal(form, 'shelf')) || undefined;
         const priceRaw = formVal(form, 'price');
         const pricePaise = priceRaw === '' ? null : Math.round(parseFloat(priceRaw) * 100);
-        if (pricePaise != null && (!Number.isFinite(pricePaise) || pricePaise < 0)) throw err('VALIDATION', 'Price must be a non-negative number.');
+        if (pricePaise != null && (!Number.isFinite(pricePaise) || pricePaise < 0)) throw err('VALIDATION', t('e_price_must_be_a_non_negative_number'));
         const thresholdRaw = parseInt(formVal(form, 'threshold'), 10);
         const threshold = Number.isNaN(thresholdRaw) || thresholdRaw < 0 ? 0 : thresholdRaw;
-        const res = await commit('proposal.submit', { name: formVal(form, 'name'), qty, shelf: shelfVal, pricePaise, threshold }, idemFor(form));
-        S.ui.selectedVariant = res.ref; closePopup(); ok('Saved to stock.');
+        const res = await commit('proposal.submit', { name: formVal(form, 'name'), nameTa: formVal(form, 'nameTa'), qty, shelf: shelfVal, pricePaise, threshold }, idemFor(form));
+        S.ui.selectedVariant = res.ref; closePopup(); ok(t('m_saved_to_stock'));
       } else if (kind === 'variant-update') {
         const price = formVal(form, 'price'); const threshold = parseInt(formVal(form, 'threshold'), 10);
         const shelfVal = formatRackShelf(formVal(form, 'rack'), formVal(form, 'shelf')) || undefined;
         await commit('variant.update', { variantId: formVal(form, 'variantId'), pricePaise: price === '' ? null : Math.round(parseFloat(price) * 100), threshold: Number.isNaN(threshold) ? 0 : threshold, shelf: shelfVal }, idemFor(form));
-        ok('Saved.');
+        ok(t('bn_saved'));
       } else if (kind === 'inventory-reverse') {
         await commit('inventory.reverse', { movementId: formVal(form, 'movementId'), reason: formVal(form, 'reason') }, idemFor(form));
-        ok('Undone. Stock fixed.');
+        ok(t('m_undone_stock_fixed'));
       } else if (kind === 'sale-manual') {
         const name = formVal(form, 'variantName');
-        if (!name) throw err('VALIDATION', 'Pick the product name.');
+        if (!name) throw err('VALIDATION', t('e_pick_the_product_name'));
         let v = findVariantByName(name);
         if (!v) { const hits = matchingVariants(name); if (hits.length === 1) v = hits[0]; }
-        if (!v) throw err('VALIDATION', 'Pick one product from the search list.');
+        if (!v) throw err('VALIDATION', t('e_pick_one_product_from_the_search_list'));
         const qty = parseInt(formVal(form, 'qty'), 10);
-        if (!Number.isInteger(qty) || qty < 1) throw err('VALIDATION', 'Qty must be at least 1.');
+        if (!Number.isInteger(qty) || qty < 1) throw err('VALIDATION', t('e_qty_must_be_at_least_1'));
         await commit('sale.confirm', { items: [{ variantId: v.id, qty }], source: 'ManualSale' }, idemFor(form));
         if (!navigator.onLine) S.syncQueue.push({ idempotencyKey: uid('sync'), type: 'sale.confirm', attempts: 0 });
         ok(`Sale done: ${byName(v.id)} ×${qty}. See Recent sales on Home.`);
@@ -1906,7 +2145,7 @@
         const b = S.ocrBatch; if (!b) return;
         const lines = b.lines.map((l, i) => ({ variantId: formVal(form, 'lvar' + i), qty: parseInt(formVal(form, 'lqty' + i), 10) || l.qty, include: form.elements['luse' + i].checked })).filter((l) => l.include);
         if (b.lines.some((l, i) => l.confidence < 0.8 && !form.elements['lrev' + i].checked)) throw err('VALIDATION', 'Review each uncertain line (tick “reviewed”) before confirming — bulk-confirm of unchecked lines is blocked.');
-        if (!lines.length) throw err('VALIDATION', 'No lines included.');
+        if (!lines.length) throw err('VALIDATION', t('e_no_lines_included'));
         const res = await commit('ocr.confirm', { purpose: b.purpose, lines }, idemFor(form));
         S.ocrBatch = null; S.ui.ocrPhotoDataUrl = null; save();
         ok(`Added ${(res.refs || []).length} item(s) to stock.`);
@@ -1914,81 +2153,81 @@
         if (S.shop.verification !== 'Verified') throw err('BLOCKED', 'Flagged (Requires Review) shops cannot publish, bid, or order yet (BR-12). You can still prepare stock.');
         syncReqLinesFromDOM();
         const items = (S.ui.reqLines || []).map((ln, i) => ({ variantId: formVal(form, 'rlVariant' + i) || ln.variantId, qty: parseInt(formVal(form, 'rlQty' + i), 10) || 0 })).filter((it) => it.variantId);
-        if (!items.length) throw err('VALIDATION', 'Add at least one item.');
-        if (items.some((it) => it.qty < 1)) throw err('VALIDATION', 'Quantity must be at least 1 for every item.');
+        if (!items.length) throw err('VALIDATION', t('e_add_at_least_one_item'));
+        if (items.some((it) => it.qty < 1)) throw err('VALIDATION', t('e_quantity_must_be_at_least_1_for_every_item'));
         const closesRaw = formVal(form, 'closesAt');
         const closesDate = closesRaw ? new Date(closesRaw) : null;
-        if (!closesDate || Number.isNaN(closesDate.getTime())) throw err('VALIDATION', 'Pick the closing date and time.');
-        if ((closesDate - Date.now()) < 5 * 60000) throw err('VALIDATION', 'Closing time must be at least 5 minutes from now.');
+        if (!closesDate || Number.isNaN(closesDate.getTime())) throw err('VALIDATION', t('e_pick_the_closing_date_and_time'));
+        if ((closesDate - Date.now()) < 5 * 60000) throw err('VALIDATION', t('e_closing_time_must_be_at_least_5_minutes_from_now'));
         const res = await commit('request.publish', { items, urgency: formVal(form, 'urgency'), closesAt: closesDate.toISOString() }, idemFor(form));
         S.ui.reqLines = null;
         S.ui.selectedRequest = res.ref; ok(`Request sent. Suppliers can bid now.`);
       } else if (kind === 'supplier-bid') {
         const avail = parseInt(formVal(form, 'avail'), 10); const unit = Math.round(parseFloat(formVal(form, 'unit')) * 100);
-        if (!avail || avail < 1 || !unit) throw err('VALIDATION', 'Quantity and unit price are required.');
+        if (!avail || avail < 1 || !unit) throw err('VALIDATION', t('e_quantity_and_unit_price_are_required'));
         const deliveryRaw = formVal(form, 'delivery');
         const deliveryDate = deliveryRaw ? new Date(deliveryRaw) : null;
-        if (!deliveryDate || Number.isNaN(deliveryDate.getTime())) throw err('VALIDATION', 'Pick the expected delivery date and time.');
+        if (!deliveryDate || Number.isNaN(deliveryDate.getTime())) throw err('VALIDATION', t('e_pick_the_expected_delivery_date_and_time'));
         const res = await commit('supplier.bid', { requestId: formVal(form, 'requestId'), avail, unitPaise: unit, delivery: deliveryDate.toISOString() }, idemFor(form));
         ok(`Bid sent: ${rs(unit * avail)} total.`);
       } else if (kind === 'supplier-area') {
         const avail = [...form.querySelectorAll('[name="avail"]:checked')].map((c) => c.value);
         await commit('supplier.update', { areaText: formVal(form, 'areaText'), radiusKm: parseInt(formVal(form, 'radiusKm'), 10) || 12, availability: avail }, idemFor(form));
-        ok('Saved.');
-      } else if (kind === 'order-reject') { await commit('order.transition', { orderId: formVal(form, 'orderId'), action: 'reject', reason: formVal(form, 'reason') }, idemFor(form)); ok('Order rejected.'); }
+        ok(t('bn_saved'));
+      } else if (kind === 'order-reject') { await commit('order.transition', { orderId: formVal(form, 'orderId'), action: 'reject', reason: formVal(form, 'reason') }, idemFor(form)); ok(t('m_order_rejected')); }
       else if (kind === 'order-dispatch') {
         const qty = parseInt(formVal(form, 'qty'), 10); const o = S.orders.find((x) => x.id === formVal(form, 'orderId'));
-        if (!qty || qty < 1 || qty > outstanding(o)) throw err('VALIDATION', `Load must be 1–${outstanding(o)} (the outstanding quantity).`);
+        if (!qty || qty < 1 || qty > outstanding(o)) throw err('VALIDATION', `${t('x_load_must')}${outstanding(o)}${t('x_out_qty_note')}`);
         const personName = formVal(form, 'deliveryPerson') || null;
         const person = (S.deliveryPersons || []).find((d) => d.name === personName) || null;
         await commit('order.dispatch', { orderId: o.id, qty, delay: formVal(form, 'delay') || null, deliveryPerson: personName, vehicleNo: person?.vehicleNo || null, contact: person?.mobile || null }, idemFor(form));
         ok(`Sent ${qty}.`);
       } else if (kind === 'order-supplier-cancel') {
         const reason = formVal(form, 'reason');
-        if (!reason) throw err('VALIDATION', 'Choose a cancellation reason — reason-less supplier cancels are rejected.');
+        if (!reason) throw err('VALIDATION', t('e_choose_a_cancellation_reason_reason_less_supplier_cancels_are_rejected'));
         await commit('order.transition', { orderId: formVal(form, 'orderId'), action: 'supplier-cancel', reason }, idemFor(form));
-        ok('Cancelled.');
-      } else if (kind === 'order-retailer-cancel') { await commit('order.transition', { orderId: formVal(form, 'orderId'), action: 'retailer-cancel', reason: formVal(form, 'reason') }, idemFor(form)); ok('Cancelled.'); }
+        ok(t('m_cancelled'));
+      } else if (kind === 'order-retailer-cancel') { await commit('order.transition', { orderId: formVal(form, 'orderId'), action: 'retailer-cancel', reason: formVal(form, 'reason') }, idemFor(form)); ok(t('m_cancelled')); }
       else if (kind === 'order-remainder') {
         const qty = parseInt(formVal(form, 'qty'), 10); const o = S.orders.find((x) => x.id === formVal(form, 'orderId'));
-        if (!qty || qty < 1 || qty > outstanding(o)) throw err('VALIDATION', `Adjust 1–${outstanding(o)} units.`);
+        if (!qty || qty < 1 || qty > outstanding(o)) throw err('VALIDATION', `${t('x_adjust')} 1–${outstanding(o)} ${t('x_units_word')}.`);
         await commit('order.transition', { orderId: o.id, action: 'remainder-adjust', qty, reason: 'Remainder will not be delivered' }, idemFor(form));
         ok(`Reduced by ${qty}. Payable: ${rs(currentPayable(o))}.`);
       } else if (kind === 'receipt-confirm') {
         const o = S.orders.find((x) => x.id === formVal(form, 'orderId'));
         const qty = parseInt(formVal(form, 'qty'), 10);
-        if (!qty || qty < 1) throw err('VALIDATION', 'Enter the actual quantity received for this load.');
+        if (!qty || qty < 1) throw err('VALIDATION', t('e_enter_the_actual_quantity_received_for_this_load'));
         const extra = form.elements.extra.checked;
         const res = await commit('receipt.confirm', { orderId: o.id, qty, extra }, idemFor(form));
-        ok(`Received ${qty}. ${outstanding(o)} left.`);
+        ok(`${t('x_received_cap')} ${qty}. ${outstanding(o)} ${t('x_left')}.`);
       } else if (kind === 'discrepancy-report') {
         const o = S.orders.find((x) => x.id === formVal(form, 'orderId'));
         const photos = form.querySelector('[name="photos"]').files ? form.querySelector('[name="photos"]').files.length : 0;
         const dtype = formVal(form, 'dtype');
         await commit('discrepancy.report', { orderId: o.id, dtype, qty: parseInt(formVal(form, 'qty'), 10) || 1, comment: formVal(form, 'comment'), expected: o.dispatchedCum, received: o.receivedCum, photos }, idemFor(form));
-        notify('Issue reported: ' + o.id, `${dtype} reported by ${myParty()}.`, 'warn');
+        notify(t('m_issue_reported') + o.id, `${dtype} reported by ${myParty()}.`, 'warn');
         // Photos leave the screen once reported (stored server-side in live mode); menu closes, type stays remembered.
         S.ui.discType = S.ui.discType || {}; S.ui.discType[o.id] = dtype;
         S.ui.reportOpen = S.ui.reportOpen || {}; S.ui.reportOpen[o.id] = false;
         if (S.ui.discPhoto) delete S.ui.discPhoto[o.id];
         save();
-        ok('Problem reported.');
+        ok(t('m_problem_reported'));
       } else if (kind === 'discrepancy-respond') {
         await commit('discrepancy.respond', { orderId: formVal(form, 'orderId'), discId: formVal(form, 'discId'), text: formVal(form, 'text'), resolve: form.dataset.resolve === '1' }, idemFor(form));
-        ok('Reply added to the issue thread.');
+        ok(t('m_reply_added_to_the_issue_thread'));
       } else if (kind === 'payment-record') {
         const amount = Math.round(parseFloat(formVal(form, 'amount')) * 100);
-        if (!amount || amount < 1) throw err('VALIDATION', 'Enter the amount paid.');
+        if (!amount || amount < 1) throw err('VALIDATION', t('e_enter_the_amount_paid'));
         const res = await commit('payment.record', { orderId: formVal(form, 'orderId'), amountPaise: amount, mode: formVal(form, 'mode'), ref: formVal(form, 'ref') }, idemFor(form));
         ok(`Payment recorded. Waiting for confirmation.`);
       } else if (kind === 'payment-dispute') {
         await commit('payment.act', { orderId: formVal(form, 'orderId'), paymentId: formVal(form, 'paymentId'), action: 'dispute', reason: formVal(form, 'reason') }, idemFor(form));
-        ok('Marked as not correct.');
+        ok(t('m_marked_as_not_correct'));
       } else if (kind === 'review-submit') {
         const vals = [0, 1, 2, 3].map((i) => parseInt(formVal(form, 'r' + i), 10) || 0).filter((v) => v > 0);
         const overall = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
         await commit('review.submit', { orderId: formVal(form, 'orderId'), overall, ratings: vals, comment: formVal(form, 'comment'), from: myParty(), direction: S.role }, idemFor(form));
-        ok('Review published.');
+        ok(t('m_review_published'));
       } else if (kind === 'membership-invite') {
         const mobile = formVal(form, 'mobile');
         await commit('membership.invite', { mobile, perms: formVal(form, 'perms') }, idemFor(form));
@@ -2002,12 +2241,12 @@
         const res = evaluateShopVerification({ gstin: S.shop.gstin, shopname: S.shop.name, address: S.shop.address, photoAttached: S.shop.photoAttached, category: S.shop.category });
         S.shop.verification = res.status; S.shop.verificationMethod = res.method; S.shop.verificationReasons = res.reasons;
         audit('profile.identity_edit', 'shop'); save(); closePopup(); renderAll();
-        if (res.status === 'Verified') showBanner('more-banner', 'ok', 'Saved and verified.');
+        if (res.status === 'Verified') showBanner('more-banner', 'ok', t('bn_saved_and_verified'));
         else showBanner('more-banner', 'warn', `Saved. Needs a re-check: ${res.reasons.map((r) => FLAG_REASON_LABELS[r] || r).join('; ')}.`);
       } else if (kind === 'supplier-profile-edit') {
         S.shop.address = formVal(form, 'address') || S.shop.address;
         await commit('supplier.update', { name: formVal(form, 'name') || S.supplier.name, areaText: formVal(form, 'areaText') || S.supplier.areaText, radiusKm: parseInt(formVal(form, 'radiusKm'), 10) || 12, availability: S.supplier.availability }, idemFor(form));
-        save(); closePopup(); renderAll(); showBanner('more-banner', 'ok', 'Saved.');
+        save(); closePopup(); renderAll(); showBanner('more-banner', 'ok', t('bn_saved'));
       }
     } catch (e2) { fail(e2); }
   });
@@ -2024,13 +2263,43 @@
     const N = window.KASSIST_NATIVE;
     if (!N || !N.ready) return;
     N.onNetworkChange((s) => { const bar = document.getElementById('offline-bar'); if (bar) bar.hidden = s.connected; });
-    N.onAppEvent((ev) => { if (ev === 'back' && S.onboardingDone && S.ui.view !== 'home') go('home'); });
+    N.onAppEvent((ev) => {
+      if (ev === 'back' && S.onboardingDone && S.ui.view !== 'home') go('home');
+      if (ev === 'state:true' && S.onboardingDone) { void refreshNotificationsLive(); void refreshMovementsLive(true); }
+    });
     if (S.ui.view === 'more') renderAll();
   }
   window.addEventListener('kassist:native-ready', initNativeHooks);
-  window.addEventListener('kassist:native-error', () => { const el = document.getElementById('native-status'); if (el) el.textContent = 'Android plugins failed to load — check the app build (vendor sync).'; });
+  window.addEventListener('kassist:native-error', () => { const el = document.getElementById('native-status'); if (el) el.textContent = t('tc_android_plugins_failed_to_load_check_the_app_build_vendor_sync'); });
   initNativeHooks();
   window.addEventListener('beforeunload', save);
+
+  // Foreground notification surfacing while the app is open: poll the inbox
+  // (30s + on becoming visible) so counterparty events toast without a
+  // bell tap or app restart; FCM foreground pushes arrive via
+  // kassist:push-received from the native bridge.
+  if (API.live) {
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && S.onboardingDone) { void refreshNotificationsLive(); void refreshMovementsLive(); }
+    }, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && S.onboardingDone) { void refreshNotificationsLive(); void refreshMovementsLive(true); }
+    });
+  }
+  window.addEventListener('kassist:push-received', (e) => {
+    const d = (e && e.detail) || {};
+    const n = { id: 'push-' + Date.now(), title: d.title || 'Notification', body: d.body || '', kind: 'info', read: false, eventAt: new Date().toISOString(), server: false };
+    S.notifications.unshift(n);
+    S.notifications = S.notifications.slice(0, 50);
+    save(); renderChrome();
+    showNotifToast(n.title, n.body);
+  });
+  document.getElementById('notif-toast')?.addEventListener('click', async () => {
+    const el = document.getElementById('notif-toast');
+    if (el) el.hidden = true;
+    await refreshNotificationsLive();
+    openPopup(popupHTMLFor('notifications'), t('notif_title'), 'notifications');
+  });
 
   // Header controls (static chrome in index.html)
   document.querySelectorAll('#lang-seg button').forEach((b) => b.addEventListener('click', () => {

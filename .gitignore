@@ -14,3 +14,5 @@ __pycache__/
 *.jks
 *.keystore
 keystore.properties
+# Local Android build/test scaffolding (wrapper reads infra/.env.local)
+apps/mobile/.android-tmp/

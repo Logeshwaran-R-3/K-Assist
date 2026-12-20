@@ -30,6 +30,9 @@ export function createMemoryRepositories(backingsOrStaffStore) {
   // FK rows to satisfy. Aurora mode creates users/shops/membership rows.
   repos.shops = {
     async ensureOwnerShop({ desiredShopId, userRef }) { return desiredShopId || userRef; },
+    // Memory mode has no shop registry (ids are principal-supplied);
+    // name lookups resolve to null and clients fall back to party labels.
+    async getById() { return null; },
   };
   if (staffStore) {
     repos.memberships = {
@@ -232,6 +235,20 @@ export function createMemoryRepositories(backingsOrStaffStore) {
       },
     };
   }
+  // Push token registrations (T-AWS-12): token-keyed upsert so re-registering
+  // the same device never duplicates rows.
+  const pushTokenRows = new Map();
+  repos.pushTokens = {
+    async upsert(rec) {
+      const existing = pushTokenRows.get(rec.token);
+      if (existing) { Object.assign(existing, rec); return existing; }
+      pushTokenRows.set(rec.token, { ...rec });
+      return rec;
+    },
+    async listByShop(shopId) {
+      return [...pushTokenRows.values()].filter((r) => r.shopId === shopId);
+    },
+  };
   return repos;
 }
 
@@ -278,6 +295,12 @@ export function createAuroraRepositories(client, backings = {}) {
   // integration tests).
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const isUuid = (v) => typeof v === 'string' && UUID_RE.test(v);
+  // Client-supplied variantIds must be catalogue UUIDs before they reach a
+  // uuid column insert: a local seed slug (v-oil) otherwise surfaces as a
+  // cryptic Aurora 42804 (text→uuid) instead of a clean validation error.
+  function assertUuidVariantId(variantId) {
+    if (!isUuid(variantId)) throw new ApiError(400, 'VALIDATION', `unknown variantId: ${variantId ?? ''} is not a catalogue variant`);
+  }
   const jparse = (v, dflt) => {
     if (v == null) return dflt;
     if (typeof v !== 'string') return v;
@@ -437,6 +460,7 @@ export function createAuroraRepositories(client, backings = {}) {
   }
   async function insertRequestItems(txId, request) {
     for (const item of request.items ?? []) {
+      assertUuidVariantId(item.variantId);
       await q(
         'INSERT INTO procurement_request_items (id, request_id, variant_id, requested_qty, brand_required_text) VALUES (:id, :requestId, :variantId, :qty, NULL)',
         [param('id', uuid()), param('requestId', request.id), param('variantId', item.variantId), param('qty', item.qty)],
@@ -826,6 +850,7 @@ export function createAuroraRepositories(client, backings = {}) {
         return res.records?.length ? rowToObject(res).location_text : null;
       },
       async put(record) {
+        assertUuidVariantId(record.variantId);
         const previous = await this.getLocation(record.shopId, record.variantId);
         await client.execute(
           `INSERT INTO shelf_locations (id, shop_id, variant_id, location_text, rack, shelf)
@@ -915,6 +940,7 @@ export function createAuroraRepositories(client, backings = {}) {
           return row ? { pricePaise: row.selling_price_paise ?? null, threshold: row.low_stock_threshold_qty ?? 0, provisional: row.provisional ?? false } : null;
         },
         async set(shopId, variantId, record) {
+          assertUuidVariantId(variantId);
           await q(
             `INSERT INTO shop_variants (id, shop_id, variant_id, selling_price_paise, low_stock_threshold_qty, provisional)
              VALUES (:id, :shopId, :variantId, :price, :threshold, :provisional)
@@ -954,6 +980,7 @@ export function createAuroraRepositories(client, backings = {}) {
         }));
       },
       async appendMovementRecord(record) {
+        assertUuidVariantId(record.variantId);
         const actorUuid = await resolveUserUuid(record.actor);
         await tx(async (txId) => {
           await q(
@@ -1284,6 +1311,33 @@ export function createAuroraRepositories(client, backings = {}) {
         return updated;
       },
     },
+    pushTokens: {
+      async upsert(rec) {
+        const uid = await resolveUserUuid(rec.userId);
+        await q(
+          `INSERT INTO device_push_tokens (id, user_id, shop_id, token, platform, endpoint_arn, updated_at)
+           VALUES (:id, :uid, :shopId, :token, :platform, :endpointArn, now())
+           ON CONFLICT (token) DO UPDATE SET
+             user_id = EXCLUDED.user_id, shop_id = EXCLUDED.shop_id,
+             platform = EXCLUDED.platform, updated_at = now()`,
+          [param('id', uuid()), param('uid', uid), param('shopId', rec.shopId ?? null),
+           param('token', rec.token), param('platform', rec.platform ?? 'android'),
+           param('endpointArn', rec.endpointArn ?? null)],
+        );
+        return rec;
+      },
+      async listByShop(shopId) {
+        const rows = await many(
+          'SELECT * FROM device_push_tokens WHERE shop_id::text = :shopId ORDER BY created_at DESC',
+          [param('shopId', shopId)],
+        );
+        return rows.map((r) => ({
+          id: r.id, userId: r.user_id, shopId: r.shop_id, token: r.token,
+          platform: r.platform, endpointArn: r.endpoint_arn ?? null,
+          createdAt: r.created_at, updatedAt: r.updated_at,
+        }));
+      },
+    },
     supplier: {
       nextId() { return uuid(); },
       areas: {
@@ -1330,6 +1384,7 @@ export function createAuroraRepositories(client, backings = {}) {
           return row ? { shopId, variantId, typicalQty: row.typical_qty, note: row.note ?? null, updatedAt: row.updated_at } : null;
         },
         async set(decl) {
+          assertUuidVariantId(decl.variantId);
           const profileId = await profileIdForShop(decl.shopId);
           if (!profileId) throw new ApiError(503, 'CONFIG', `Aurora availability requires a shops row for ${decl.shopId}`);
           const res = await q(
@@ -1752,6 +1807,10 @@ export function createAuroraRepositories(client, backings = {}) {
           );
           return shopId;
         });
+      },
+      async getById(id) {
+        const row = await one('SELECT id, name FROM shops WHERE id::text = :id', [param('id', id)]);
+        return row ? { id: row.id, name: row.name } : null;
       },
     },
     // Cross-cutting ops persistence (T-AWS-04): idempotency responses,

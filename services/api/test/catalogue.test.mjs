@@ -141,3 +141,22 @@ test('HTTP: GET /shops/{shopId}/variants returns shop-bound variants with qty; c
   const other = await handle({ method: 'GET', path: '/shops/shop-1/variants', principal: { ...RET, shopIds: ['shop-2'] }, headers: {} });
   assert.equal(other.status, 403);
 });
+
+test('HTTP: GET /shops/{shopId}/variants includes catalogue variants with no shop binding yet (live hydration source)', async () => {
+  const { handle } = createApp();
+  const post = (path, principal, key, body) => handle({ method: 'POST', path, principal, headers: { 'idempotency-key': key }, body });
+  const prod = await post('/catalogue/products', RET, 'u-1', { name: 'Toor Dal', brand: 'Tata Sampann', category: 'Grocery' });
+  const variant = await post('/catalogue/variants', RET, 'u-2', { productId: prod.body.id, packSize: 1, packUnit: 'kg' });
+  assert.equal(variant.status, 201);
+  // No /shop-variants binding: the variant must still be listed (defaults)
+  // so the app replaces seed slugs with server ids before any mutation.
+  const res = await handle({ method: 'GET', path: '/shops/shop-1/variants', principal: RET, headers: {} });
+  assert.equal(res.status, 200);
+  const row = (res.body.variants || []).find((v) => v.variantId === variant.body.id);
+  assert.ok(row, 'unbound catalogue variant listed');
+  assert.match(row.name, /Toor Dal 1 kg/);
+  assert.equal(row.pricePaise, null);
+  assert.equal(row.threshold, 0);
+  assert.equal(row.qty, 0);
+  assert.equal(row.provisional, false);
+});

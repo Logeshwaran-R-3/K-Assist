@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { auroraConfigFromEnv, createAuroraClient } from '../services/api/src/aurora-client.mjs';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'db', 'migrations');
-const MIGRATIONS = ['0001_init', '0002_gstin_registry', '0003_aurora_persistence'];
+const MIGRATIONS = ['0001_init', '0002_gstin_registry', '0003_aurora_persistence', '0004_push_tokens'];
 
 // Quote/comment-aware statement splitter: the migration files contain
 // semicolons only at statement ends, but config-seed JSON literals make a

@@ -226,6 +226,32 @@ async function route({ method, path, headers, body, principal, requestId, stores
     const requests = await visibleRequestsForSupplier(stores.repos, { actor: principal });
     return { status: 200, body: { requests } };
   }
+  // Batch 5 P1-D3: retailer-side list reads (app Buy/Orders screens need
+  // server truth across sessions/devices; writes still go through mutations).
+  if (method === 'GET' && path === '/requests') {
+    requirePrincipal(principal);
+    const mine = (principal.shopIds ?? []).length
+      ? (await stores.repos.supplier.requests.listAll()).filter((r) => (principal.shopIds ?? []).includes(r.retailerShopId))
+      : [];
+    mine.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    return { status: 200, body: { requests: mine } };
+  }
+  if (method === 'GET' && path === '/orders') {
+    requirePrincipal(principal);
+    const mine = (principal.shopIds ?? []).length
+      ? (await stores.repos.supplier.orders.listAll()).filter((o) => (principal.shopIds ?? []).includes(o.retailerShopId) || (principal.shopIds ?? []).includes(o.supplierShopId))
+      : [];
+    const orders = [];
+    for (const o of mine) {
+      const payments = await stores.repos.payments.listByOrder(o.id).catch(() => []);
+      let retailerName = null; let supplierName = null;
+      try { retailerName = (await stores.repos.shops?.getById?.(o.retailerShopId))?.name ?? null; } catch { retailerName = null; }
+      try { supplierName = (await stores.repos.shops?.getById?.(o.supplierShopId))?.name ?? null; } catch { supplierName = null; }
+      orders.push({ ...o, retailerName, supplierName, payments });
+    }
+    orders.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    return { status: 200, body: { orders } };
+  }
   if (method === 'POST' && path === '/bids') {
     return mutation(stores, { headers, principal, scope: 'bid-submit', requestId }, async () => {
       const bid = await submitBid(stores.repos, { actor: principal, requestId: body?.requestId, items: body?.items, deliveryEstimateAt: body?.deliveryEstimateAt });
@@ -735,22 +761,33 @@ async function route({ method, path, headers, body, principal, requestId, stores
     await guardInventoryRead(stores, principal, shopId);
     const bindings = await stores.repos.catalogue.shopVariants.listByShop(shopId);
     const variants = [];
-    for (const b of bindings) {
-      const v = await stores.repos.catalogue.variants.getById(b.variantId);
-      if (!v) continue;
+    const seen = new Set();
+    const pushRow = async (v, b) => {
+      if (!v || seen.has(v.id)) return;
+      seen.add(v.id);
       const prod = await stores.repos.catalogue.products.getById(v.productId);
-      const qty = Number((await stores.repos.inventory.getProjection(shopId, b.variantId)) ?? 0);
-      const base = v.provisional ? (v.displayName ?? prod?.name) : (prod?.name ?? v.displayName);
+      const qty = Number((await stores.repos.inventory.getProjection(shopId, v.id)) ?? 0);
+      const provisional = Boolean(b?.provisional ?? v.provisional);
+      const base = provisional ? (v.displayName ?? prod?.name) : (prod?.name ?? v.displayName);
       variants.push({
-        variantId: b.variantId,
-        name: `${base ?? b.variantId} ${v.packSize} ${v.packUnit}`.trim(),
+        variantId: v.id,
+        name: `${base ?? v.id} ${v.packSize} ${v.packUnit}`.trim(),
         brand: prod?.brand ?? null,
         pack: `${v.packSize} ${v.packUnit}`,
-        pricePaise: b.pricePaise ?? null,
-        threshold: b.threshold ?? 0,
+        pricePaise: b?.pricePaise ?? null,
+        threshold: b?.threshold ?? 0,
         qty,
-        provisional: Boolean(b.provisional ?? v.provisional),
+        provisional,
       });
+    };
+    for (const b of bindings) await pushRow(await stores.repos.catalogue.variants.getById(b.variantId), b);
+    // Union with the active catalogue (minus other shops' provisionals):
+    // pickers must offer server UUIDs even before a shop binds a variant,
+    // otherwise clients fall back to local seed ids and Aurora uuid
+    // columns reject the first mutation (42804, live-found 2026-12-20).
+    for (const v of await stores.repos.catalogue.variants.listAll()) {
+      if (seen.has(v.id) || v.provisional || v.status === 'Inactive') continue;
+      await pushRow(v, null);
     }
     variants.sort((a, z) => a.name.localeCompare(z.name));
     return { status: 200, body: { shopId, variants } };
@@ -792,6 +829,23 @@ async function route({ method, path, headers, body, principal, requestId, stores
         status: 200, body: { ...summary },
         audit: { entityType: 'Outbox', entityId: 'dispatch', action: 'outbox.dispatched' },
         event: { eventType: 'outbox.dispatched', entityType: 'Outbox', entityId: 'dispatch', payload: { ...summary } },
+      };
+    });
+  }
+  if (method === 'POST' && path === '/devices/push-tokens') {
+    return mutation(stores, { headers, principal, scope: 'push-token-register', requestId }, async () => {
+      requirePrincipal(principal);
+      const token = typeof body?.token === 'string' ? body.token.trim() : '';
+      if (!token) throw new ApiError(400, 'VALIDATION', 'token is required');
+      const shopId = body?.shopId && (principal.shopIds ?? []).includes(body.shopId)
+        ? body.shopId
+        : (principal.shopIds ?? [])[0] ?? null;
+      const platform = body?.platform === 'ios' ? 'ios' : 'android';
+      await stores.repos.pushTokens.upsert({ userId: principal.userId, shopId, token, platform, endpointArn: null });
+      return {
+        status: 201, body: { registered: true, shopId, platform },
+        audit: { entityType: 'PushToken', entityId: shopId ?? principal.userId, action: 'push_token.registered' },
+        event: { eventType: 'push_token.registered', entityType: 'PushToken', entityId: shopId ?? principal.userId, payload: { shopId, platform } },
       };
     });
   }

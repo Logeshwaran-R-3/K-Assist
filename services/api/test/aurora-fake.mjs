@@ -154,5 +154,6 @@ export function loadMigrationsSql(root = new URL('../../../', import.meta.url)) 
     read('db/migrations/0001_init.up.sql'),
     read('db/migrations/0002_gstin_registry.up.sql'),
     read('db/migrations/0003_aurora_persistence.up.sql'),
+    read('db/migrations/0004_push_tokens.up.sql'),
   ].join('\n');
 }

@@ -523,11 +523,14 @@ export async function listBidCards(repos, { actor, requestId, reputationBySuppli
     }
     const anyMargin = items.some((i) => i.marginPerPiecePaise !== null);
     const reputation = reputationBySupplier.get(bid.supplierShopId) ?? null;
+    let supplierName = null;
+    try { supplierName = (await repos.shops?.getById?.(bid.supplierShopId))?.name ?? null; } catch { supplierName = null; }
     cards.push({
       bidId: bid.id,
       version: bid.version,
       round: bid.round ?? 1,
       supplierShopId: bid.supplierShopId,
+      supplierName,
       bidStatus: bid.status,
       items,
       unavailableVariants: items.filter((i) => i.unavailable).map((i) => i.variantId),

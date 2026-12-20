@@ -66,8 +66,9 @@ test('UI: top-right cluster, popups, tap-to-record, no More tab, typable qty', (
   const html = read('apps/mobile/public/index.html');
   for (const id of ['notif-btn', 'profile-btn', 'popup-root', 'lang-btn']) assert.ok(html.includes(`id="${id}"`), `missing ${id}`);
   const app = read('apps/mobile/public/app.js');
+  const data = read('apps/mobile/public/data.js');
   for (const needle of ['Tap to record', 'Tap to stop', 'openPopup', 'profile-btn', 'notif-badge', 'notif-open', 'supplier-open', 'request-close', 'Delivery Address', 'consent-toggle', 'Supplier profile', 'My profile', 'supplier-profile-edit', 'renderSupplierProfile', 'renderStaffProfile'])
-    assert.ok(app.includes(needle), `missing ${needle}`);
+    assert.ok(app.includes(needle) || data.includes(needle), `missing ${needle}`);
   assert.ok(!app.includes("['more', t('nav_more')"), 'More tab must be removed from nav');
   assert.ok(!app.includes('This photo is'), 'OCR photo-kind dropdown must be removed');
   assert.ok(!app.includes('aria-label="Decrease"'), 'qty steppers must be replaced by typable inputs');
@@ -77,20 +78,21 @@ test('UI: top-right cluster, popups, tap-to-record, no More tab, typable qty', (
 
 test('UI: Sell is confirm-only; Recent sales Undo/Redo; mic vibrates; numeric Rack/Shelf; staff/supplier cleanups', () => {
   const app = read('apps/mobile/public/app.js');
+  const data = read('apps/mobile/public/data.js');
   // Sell: no draft step — searchable product + Qty + Confirm records at once.
   for (const needle of ['data-form="sale-manual"', 'Name of the product', 'Search product name', "kind === 'sale-manual'", "'ManualSale'"])
-    assert.ok(app.includes(needle), `missing ${needle}`);
+    assert.ok(app.includes(needle) || data.includes(needle), `missing ${needle}`);
   for (const banned of ['Make draft', 'Discard draft', 'voiceDraftHTML', 'voice-typed', 'voice-confirm'])
     assert.ok(!app.includes(banned), `stale Sell draft flow remains: ${banned}`);
   // Recent sales Undo/Redo chain.
   for (const needle of ['movement-redo', 'movementUndo', 'movementUndone', 'chainHead', "case 'inventory.redo'", "'Redone. Stock restored.'"])
-    assert.ok(app.includes(needle), `missing ${needle}`);
-  assert.ok(app.includes('Redo</button>') || app.includes('">Redo</button>'), 'Redo button missing from Recent sales rows');
+    assert.ok(app.includes(needle) || data.includes(needle), `missing ${needle}`);
+  assert.ok(app.includes('Redo</button>') || app.includes('">Redo</button>') || app.includes("t('redo')"), 'Redo button missing from Recent sales rows');
   // Mic vibrates once when recording starts.
   assert.ok(app.includes('navigator.vibrate(60)'), 'tap-to-record must vibrate once on start');
   // New item: Price + Alert At numeric; Rack/Shelf numeric with automatic prefix.
   for (const needle of ['id="pp-price"', 'id="pp-threshold"', 'Alert At', 'formatRackShelf', 'parseRackShelf', 'Rack ${digitsOnly(rack)}', 'Shelf ${digitsOnly(shelf)}', 'id="pp-rack" name="rack" type="number"', 'id="pp-shelf" name="shelf" type="number"'])
-    assert.ok(app.includes(needle), `missing ${needle}`);
+    assert.ok(app.includes(needle) || data.includes(needle), `missing ${needle}`);
   assert.ok(!app.includes('placeholder="e.g. Rack 3"'), 'Rack must be numeric-only now, not free text with typed prefix');
   // Staff profile: no Location permission toggle (Retailer/Supplier keep it).
   assert.ok(app.includes("S.role === 'Staff' ? '' : `<div class=\"row between\""), 'staff Location permission must be hidden');

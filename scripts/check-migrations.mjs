@@ -1,7 +1,11 @@
 // T-011 checker: asserts migration content without a live DB (CI also applies it to Postgres).
 import { readFileSync } from 'node:fs';
-const up = readFileSync(new URL('../db/migrations/0001_init.up.sql', import.meta.url), 'utf8');
-const down = readFileSync(new URL('../db/migrations/0001_init.down.sql', import.meta.url), 'utf8');
+const up = readFileSync(new URL('../db/migrations/0001_init.up.sql', import.meta.url), 'utf8')
+  + readFileSync(new URL('../db/migrations/0003_aurora_persistence.up.sql', import.meta.url), 'utf8')
+  + readFileSync(new URL('../db/migrations/0004_push_tokens.up.sql', import.meta.url), 'utf8');
+const down = readFileSync(new URL('../db/migrations/0001_init.down.sql', import.meta.url), 'utf8')
+  + readFileSync(new URL('../db/migrations/0003_aurora_persistence.down.sql', import.meta.url), 'utf8')
+  + readFileSync(new URL('../db/migrations/0004_push_tokens.down.sql', import.meta.url), 'utf8');
 const requiredTables = [
   'users','retailer_profiles','supplier_profiles','shops','business_verifications','business_verification_history',
   'shop_memberships','supplier_availability','products','product_variants','product_aliases','product_images',
@@ -12,7 +16,7 @@ const requiredTables = [
   'delivery_receipt_items','delivery_discrepancies','discrepancy_items','discrepancy_events',
   'order_quantity_adjustments','payable_adjustments','payment_transactions','payment_events','reviews',
   'review_versions','review_reports','supplier_reputation_snapshots','notifications','outbox_events',
-  'audit_events','idempotency_keys','admin_config',
+  'audit_events','idempotency_keys','admin_config','device_push_tokens',
 ];
 let fail = 0;
 for (const t of requiredTables) {

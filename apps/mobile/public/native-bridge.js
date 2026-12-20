@@ -80,6 +80,23 @@
     try {
       for (var i = 0; i < VENDOR.length; i++) await load(VENDOR[i]);
       api.plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+      // Foreground pushes: Capacitor does not auto-display them while the
+      // app is open, so forward them to the app layer as a DOM event; the
+      // app inserts them into the inbox and shows a toast.
+      try {
+        var push0 = api.plugins.PushNotifications;
+        if (push0 && typeof push0.addListener === 'function') {
+          var fwd = function (n) {
+            try {
+              window.dispatchEvent(new CustomEvent('kassist:push-received', {
+                detail: { title: (n && n.title) || 'K-Assist', body: (n && n.body) || '', data: (n && n.data) || {} },
+              }));
+            } catch (e) { /* app layer absent */ }
+          };
+          push0.addListener('pushNotificationReceived', fwd);
+          push0.addListener('pushNotificationActionPerformed', function (a) { fwd(a && a.notification ? a.notification : {}); });
+        }
+      } catch (e) { /* push unavailable; inbox polling still works */ }
       api.ready = true;
       window.dispatchEvent(new CustomEvent('kassist:native-ready', { detail: { platform: api.platform } }));
     } catch (e) {

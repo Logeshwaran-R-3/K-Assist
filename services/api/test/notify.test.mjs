@@ -105,3 +105,16 @@ test('HTTP: review publish -> dispatch -> supplier inbox -> mark read; low-stock
   const retailInbox = await handle({ method: 'GET', path: '/notifications?shopId=shop-1', principal: RET });
   assert.equal(retailInbox.body.notifications[0].eventType, 'lowstock.entered');
 });
+
+test('HTTP: POST /devices/push-tokens stores the registration; missing token is 400', async () => {
+  const { handle } = createApp();
+  const post = (path, principal, key, body) => handle({ method: 'POST', path, principal, headers: { 'idempotency-key': key }, body });
+  const ok = await post('/devices/push-tokens', RET, 'pt-1', { token: 'fcm-token-123', platform: 'android' });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.body.registered, true);
+  assert.equal(ok.body.shopId, 'shop-1');
+  const bad = await post('/devices/push-tokens', RET, 'pt-2', { platform: 'android' });
+  assert.equal(bad.status, 400);
+  const noAuth = await handle({ method: 'POST', path: '/devices/push-tokens', principal: null, headers: { 'idempotency-key': 'pt-3' }, body: { token: 'x' } });
+  assert.equal(noAuth.status, 401);
+});

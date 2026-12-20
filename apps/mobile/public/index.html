@@ -42,12 +42,14 @@
         <button type="button" data-role="Staff" aria-pressed="false">Staff</button>
       </div>
       <span class="vchip verified" id="vchip">Verified · Meenakshi Stores</span>
-      <span class="tiny">Demo — role switch is a preview.</span>
+      <span class="tiny" id="demo-role-note">Demo — role switch is a preview.</span>
     </div>
   </div>
   <div class="offline-bar" id="offline-bar" hidden>
     <div class="offline-bar-in">You are offline. Drafts are saved on this device and will sync once, with the same keys.</div>
   </div>
+
+  <div id="notif-toast" role="status" aria-live="polite" hidden style="position:fixed;top:64px;left:12px;right:12px;z-index:60;background:#123a5c;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.3);cursor:pointer"></div>
 
   <main id="main">
     <section class="view" id="view-onboarding" aria-label="Onboarding"></section>

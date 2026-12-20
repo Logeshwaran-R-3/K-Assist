@@ -10,6 +10,7 @@ const root = new URL('../../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const API_SRC = read('apps/mobile/public/api.js');
 const APP_SRC = read('apps/mobile/public/app.js');
+const DATA_SRC = read('apps/mobile/public/data.js');
 
 const LIVE_CFG = {
   apiBaseUrl: 'https://api.example.test',
@@ -132,6 +133,9 @@ test('app.js: live reads + provider wiring present', () => {
     "'/staff/search'", "'/location-consent'",
     'API.ocr.extractBatch', 'API.push.registerToken',
     'ensureShopId', "API.get('/me')",
+    'refreshBidCardsLive', '/bid-cards?requestId=',
+    'refreshOrdersLive', "API.get('/orders')",
+    'refreshRetailerRequestsLive', "API.get('/requests')",
   ]) assert.ok(APP_SRC.includes(needle), `missing wiring: ${needle}`);
 });
 
@@ -141,7 +145,25 @@ test('app.js: multi-item builder, bid filter, supplier search, geolocation', () 
     'bid-filter', 'bidFullOnly', 'Full quantity only',
     'supplier-search', 'supplierQuery', 'nearbySuppliers',
     'onb-geolocate', 'Use my current location',
-  ]) assert.ok(APP_SRC.includes(needle), `missing UI wiring: ${needle}`);
+  ]) assert.ok(APP_SRC.includes(needle) || DATA_SRC.includes(needle), `missing UI wiring: ${needle}`);
   assert.ok(APP_SRC.includes("commit('request.followup'"), 'follow-up action must use followup commit');
   assert.ok(APP_SRC.includes("commit('request.publish', { items,"), 'publish must send items[]');
+});
+
+test('app.js: variant hydration hooked on every picker surface; liveCommit bridges seed slugs to server UUIDs', () => {
+  for (const fn of ['renderHome', 'renderSell', 'renderStaff', 'renderInventory', 'renderProcure']) {
+    assert.match(APP_SRC, new RegExp(`function ${fn}\\([^)]*\\) \\{[\\s\\S]{0,200}refreshVariantsLive\\(`), `${fn} must hydrate the live catalogue`);
+  }
+  assert.ok(APP_SRC.includes('resolveLiveVariantId'), 'liveCommit must bridge seed slug ids to server UUIDs before posting');
+  assert.ok(APP_SRC.includes('refreshVariantsLive(true)'), 'bridge must force-refresh the catalogue');
+});
+
+test('app.js: live movements mirror into Recent and hydrate from server; notifications surface while app is open', () => {
+  for (const needle of [
+    'mirrorLiveMovement', 'refreshMovementsLive', '/inventory/latest?shopId=',
+    'notif-toast', 'visibilityState', 'kassist:push-received',
+  ]) assert.ok(APP_SRC.includes(needle), `missing wiring: ${needle}`);
+  const NATIVE_SRC = read('apps/mobile/public/native-bridge.js');
+  assert.ok(NATIVE_SRC.includes('pushNotificationReceived'), 'native bridge must forward foreground pushes to the app');
+  assert.ok(NATIVE_SRC.includes('kassist:push-received'), 'native bridge must dispatch the push-received event');
 });

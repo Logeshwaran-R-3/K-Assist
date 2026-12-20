@@ -270,3 +270,25 @@ cleanup is an operator decision); splash/boot on this emulator is slow
 areas with backend corroboration; P0 fixed in source and API-proven;
 device retest of the fix, P1-D1 (session/state reset on expired-token
 cold start), and P1-D2 (bid-cards client fetch) remain as listed.
+
+## Addendum — post-Batch-5 change: To-do "Buy urgently" → Buy Stock
+
+At the retailer's request, the Home To-do stock actions ("Buy urgently"
+for out-of-stock, "Buy now" for low) now navigate **directly to the Buy
+Stock form with the tapped item preselected**, instead of opening the
+variant-detail popup over the Buy view. Changes in
+`apps/mobile/public/app.js` (`goto-action` handler): for
+`view=procure` + variant, seed `S.ui.reqLines` with the tapped variant
+(qty 25) and skip `openTargetPopups`; the request-form item dropdown now
+also includes the seeded line's variant when provisional (shop-created
+items like AppDrive Sugar were previously filtered out, which would have
+preselected the wrong item). Verified on the emulator with a rebuilt
+debug APK (SHA-256 `9e31c2c8…`): tapping Sugar's "Buy urgently" lands on
+Buy Stock with "AppDrive Sugar 1 kg" preselected and no popup
+(evidence `37-…`, `40-b6-buy-landing3.png` in `batch-5-evidence/`).
+Root suite green after the change. Note: the first rebuild attempt
+baked a wrong `apiPrefix` (`/api/v1`) because PowerShell cannot hold an
+empty env var for sync — rebuilding via a Node driver that sets
+`KASSIST_API_PREFIX=''`, `KASSIST_DEMO_AUTH='1'` preserved the dev
+config; future rebuilds on this machine should use that pattern (see
+`scripts/android-sync.mjs` header comment).
