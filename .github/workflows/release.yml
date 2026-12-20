@@ -50,7 +50,7 @@ jobs:
           SDKMANAGER="$(command -v sdkmanager || find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f | head -1)"
           echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
           echo "sdk.dir=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}" > apps/mobile/android/local.properties
 
       - name: Install mobile deps
