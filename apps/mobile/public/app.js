@@ -1214,6 +1214,37 @@
   // Confirm-only sale entry: searchable product name + Qty + Confirm.
   // There is no draft step; confirming records the sale immediately and it
   // shows in Recent sales on Home (Retailer and Staff alike).
+
+  // Tamil-script number/unit words -> latin digits/units, so the server
+  // /voice/draft parser (romanised TA words) and the local fallback both
+  // understand ta-IN STT output like "இரண்டு கிலோ ஆட்டா".
+  const TA_NUM_WORDS = [['ஒன்று', '1'], ['இரண்டு', '2'], ['மூன்று', '3'], ['நான்கு', '4'], ['ஐந்து', '5'], ['ஆறு', '6'], ['ஏழு', '7'], ['எட்டு', '8'], ['ஒன்பது', '9'], ['பத்து', '10'], ['கிலோ', 'kg'], ['கிராம்', 'g'], ['லிட்டர்', 'litre'], ['மில்லி', 'ml']];
+  const normalizeTamilNumbers = (text) => { let out = String(text || ''); for (const [ta, dx] of TA_NUM_WORDS) out = out.split(ta).join(dx); return out; };
+  const LOCAL_NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, onnu: 1, rendu: 2, irandu: 2, moonu: 3, naalu: 4, anju: 5, aaru: 6, ezhu: 7, ettu: 8, onbadhu: 9, pathu: 10 };
+  const LOCAL_UNITS = new Set(['kg', 'kilo', 'g', 'gram', 'grams', 'litre', 'liter', 'l', 'ml', 'piece', 'pieces', 'pc', 'packet', 'pack', 'box', 'dozen']);
+  // Demo/offline fallback parser (same line shape as API.voice.draft):
+  // "two kg atta, onnu litre milk" -> [{rawText:'atta',qty:2,variantId}, ...]
+  function parseVoiceLocal(text) {
+    const out = [];
+    for (const segment of String(text || '').split(/[,;\n+]|\s+and\s+/i).map((s) => s.trim()).filter(Boolean)) {
+      let qty = null; const rest = [];
+      for (const token of segment.split(/\s+/)) {
+        const clean = token.toLowerCase().replace(/[^a-z0-9.]/g, '');
+        if (qty === null) {
+          if (/^\d+(\.\d+)?$/.test(clean)) { qty = Number(clean); continue; }
+          if (LOCAL_NUM_WORDS[clean] != null) { qty = LOCAL_NUM_WORDS[clean]; continue; }
+        }
+        if (LOCAL_UNITS.has(clean)) continue;
+        rest.push(token);
+      }
+      if (qty === null) continue;
+      const rawText = rest.join(' ').trim();
+      let variantId = null;
+      if (rawText) { const hits = matchingVariants(rawText); if (hits.length === 1) variantId = hits[0].id; else { const byNameHit = findVariantByName(rawText); if (byNameHit) variantId = byNameHit.id; } }
+      out.push({ rawText, qty, variantId, resolution: variantId ? 'Resolved' : 'Unresolved' });
+    }
+    return out;
+  }
   function renderSell(el) {
     refreshVariantsLive();
     el.innerHTML = `
@@ -1224,7 +1255,7 @@
       ${S.consents.mic ? '' : `<div class="banner warn">${t('x_mic_is_off_turn_it_on_in_profile_or_pick_the_product_below')}</div>`}
       <button class="ptt" id="ptt" type="button" aria-describedby="ptt-note">
         ${ICONS.mic}<span id="ptt-label">${t('tap_to_record')}</span></button>
-      <div class="tiny" id="ptt-note" style="margin-top:6px">${API.live ? t('x_voice_soon_pick') : t('x_tap_speak_pick')}</div>
+      <div class="tiny" id="ptt-note" style="margin-top:6px">${t('x_stt_hint')}</div>
       <div id="voice-transcript"></div>
       <form data-form="sale-manual" style="margin-top:12px">
         <div class="field"><label for="sm-variant">${t('name_of_the_product')}</label>
@@ -1247,9 +1278,70 @@
       <div id="ocr-batch" style="margin-top:12px">${S.ocrBatch ? ocrBatchHTML(S.ocrBatch) : ''}</div>
     </section>`;
     const ptt = el.querySelector('#ptt');
-    let pressTimer = null;
-    const startRec = () => { if (!S.consents.mic) return; try { if (navigator.vibrate) navigator.vibrate(60); } catch (_e) { /* vibration unsupported */ } ptt.classList.add('recording'); el.querySelector('#ptt-label').textContent = t('tc_tap_to_stop'); pressTimer = setTimeout(() => endRec(), 60000); };
-    const endRec = () => { if (!ptt.classList.contains('recording')) return; ptt.classList.remove('recording'); clearTimeout(pressTimer); el.querySelector('#ptt-label').textContent = t('tap_to_record'); const box = el.querySelector('#voice-transcript'); if (box) box.innerHTML = `<div class="transcript"><strong>${t('stopped')}</strong> ${t('x_pick_the_product_and_quantity_below_then_confirm')}</div>`; };
+    const box = el.querySelector('#voice-transcript');
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    let pressTimer = null, rec = null, recorder = null, audioChunks = [], finalText = '', handled = false, voiceLines = [];
+    const showVoice = (html) => { if (box) box.innerHTML = html; };
+    const fillFromLine = (ln) => { const inp = el.querySelector('#sm-variant'); const q = el.querySelector('#sm-qty'); if (!inp || !ln) return; const v = ln.variantId ? variant(ln.variantId) : null; inp.value = v ? vname(v) : ln.rawText; if (q) q.value = Math.max(1, Math.round(ln.qty || 1)); inp.focus(); };
+    const renderVoiceLines = (text, lines) => {
+      voiceLines = lines;
+      showVoice(`<div class="transcript"><strong>${t('x_heard')}</strong> ${esc(text)}</div>` + (lines.length ? `<div class="tiny" style="margin:6px 0">${t('x_tap_line_fill')}</div>` + lines.map((l, i) => `<button type="button" class="btn small ghost" style="margin:0 4px 4px 0" data-voice-line="${i}">${esc(l.rawText)} · ${l.qty}</button>`).join('') : ''));
+      if (box) box.querySelectorAll('[data-voice-line]').forEach((b) => b.addEventListener('click', () => fillFromLine(voiceLines[Number(b.dataset.voiceLine)])));
+      if (lines.length === 1) fillFromLine(lines[0]);
+    };
+    const handleTranscript = async (text) => {
+      if (handled || !text.trim()) return; handled = true;
+      const norm = normalizeTamilNumbers(text);
+      let lines = null;
+      try { const d = await API.voice.draft(norm); if (d) lines = d.map((l) => ({ rawText: l.spoken || l.rawText, qty: l.qty, variantId: l.variantId, resolution: l.status })); } catch (_e) { /* local fallback below */ }
+      if (!lines || !lines.length) lines = parseVoiceLocal(norm);
+      renderVoiceLines(text, lines);
+    };
+    const startRec = () => {
+      if (!S.consents.mic) return;
+      try { if (navigator.vibrate) navigator.vibrate(60); } catch (_e) { /* vibration unsupported */ }
+      ptt.classList.add('recording'); el.querySelector('#ptt-label').textContent = t('x_listening');
+      finalText = ''; handled = false;
+      pressTimer = setTimeout(() => endRec(), 60000);
+      // Audio capture for the server Transcribe pipeline (upload parked in
+      // API.voice.uploadAudio until the presign route lands — harmless).
+      // Best-effort and NOT awaited: a hung mic-permission prompt must
+      // never block device STT below from starting.
+      (async () => {
+        try {
+          const stream = await Promise.race([
+            navigator.mediaDevices.getUserMedia({ audio: true }),
+            new Promise((_res, rej) => setTimeout(() => rej(new Error('mic-timeout')), 3000)),
+          ]);
+          if (!ptt.classList.contains('recording')) { stream.getTracks().forEach((tr) => tr.stop()); return; }
+          audioChunks = [];
+          recorder = new MediaRecorder(stream);
+          recorder.ondataavailable = (e) => { if (e.data && e.data.size) audioChunks.push(e.data); };
+          recorder.onstop = () => { try { stream.getTracks().forEach((tr) => tr.stop()); } catch (_e) { /* already stopped */ } const blob = audioChunks.length ? new Blob(audioChunks, { type: recorder.mimeType || 'audio/webm' }) : null; if (blob) API.voice.uploadAudio(blob, { draftId: uid('draft') }).catch(() => {}); };
+          recorder.start();
+        } catch (_e) { /* recorder optional; device STT below is the live path */ }
+      })();
+      if (!SR) { showVoice(`<div class="transcript">${t('x_stt_unavailable')}</div>`); return; }
+      try {
+        rec = new SR();
+        rec.lang = S.lang === 'ta' ? 'ta-IN' : 'en-IN';
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        rec.onresult = (ev) => { let interim = ''; for (const r of ev.results) { const txt = (r[0] && r[0].transcript) || ''; if (r.isFinal) finalText += txt; else interim += txt; } const heard = (finalText + interim).trim(); if (heard) showVoice(`<div class="transcript"><strong>${t('x_heard')}</strong> ${esc(heard)}</div>`); };
+        rec.onerror = (ev) => { const code = ev && ev.error; if (code === 'not-allowed' || code === 'service-not-allowed') showVoice(`<div class="transcript">${t('x_stt_mic_denied')}</div>`); else if (code === 'no-speech') showVoice(`<div class="transcript">${t('x_stt_no_speech')}</div>`); else if (code === 'audio-capture' || code === 'network') showVoice(`<div class="transcript">${t('x_stt_unavailable')}</div>`); };
+        rec.onend = () => { if (finalText.trim()) handleTranscript(finalText); };
+        rec.start();
+      } catch (_e) { showVoice(`<div class="transcript">${t('x_stt_unavailable')}</div>`); }
+    };
+    const endRec = () => {
+      if (!ptt.classList.contains('recording')) return;
+      ptt.classList.remove('recording'); clearTimeout(pressTimer);
+      el.querySelector('#ptt-label').textContent = t('tap_to_record');
+      try { if (rec) rec.stop(); } catch (_e) { /* already stopped */ }
+      try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (_e) { /* already stopped */ }
+      rec = null; recorder = null;
+      if (!finalText.trim() && box && !box.innerHTML) showVoice(`<div class="transcript"><strong>${t('stopped')}</strong> ${t('x_pick_the_product_and_quantity_below_then_confirm')}</div>`);
+    };
     ptt.addEventListener('click', () => { if (ptt.classList.contains('recording')) endRec(); else startRec(); });
     const photo = el.querySelector('#ocr-photo');
     if (photo) photo.addEventListener('change', () => { const box = el.querySelector('#ocr-preview'); if (photo.files && photo.files[0]) box.innerHTML = `<img alt="Register photo preview" style="max-width:100%;border-radius:6px;border:1px solid var(--line)" src="${URL.createObjectURL(photo.files[0])}">`; });

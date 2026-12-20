@@ -414,6 +414,13 @@ window.KASSIST_STRINGS = {
     x_bids_word: 'bid(s)',
     x_closes_word: 'closes',
     x_closes_cap: 'Closes',
+    x_stt_hint: 'Tap, speak in Tamil or English, tap to stop. Then check the line and confirm.',
+    x_listening: 'Listening…',
+    x_heard: 'Heard:',
+    x_stt_unavailable: 'Voice typing is not available on this device. Type below.',
+    x_stt_no_speech: 'No speech heard. Try again.',
+    x_stt_mic_denied: 'Mic permission needed. Allow it in Permissions.',
+    x_tap_line_fill: 'Tap a line to fill the form below.',
   },
   ta: {
     app_sub: 'விழா சில்லறை செயல்பாடுகள் · மதுரை',
@@ -827,6 +834,13 @@ window.KASSIST_STRINGS = {
     x_bids_word: 'பிட்(கள்)',
     x_closes_word: 'மூடும் நேரம்',
     x_closes_cap: 'மூடும் நேரம்',
+    x_stt_hint: 'தட்டி, தமிழ் அல்லது ஆங்கிலத்தில் பேசவும், தட்டி நிறுத்தவும். பின் வரியைப் பார்த்து உறுதிப்படுத்தவும்.',
+    x_listening: 'கேட்கிறது…',
+    x_heard: 'கேட்டது:',
+    x_stt_unavailable: 'இந்த சாதனத்தில் குரல் வசதி இல்லை. கீழே எழுதவும்.',
+    x_stt_no_speech: 'எதுவும் கேட்கவில்லை. மீண்டும் முயற்சிக்கவும்.',
+    x_stt_mic_denied: 'மைக் அனுமதி தேவை. அனுமதிகளில் இயக்கவும்.',
+    x_tap_line_fill: 'கீழே படிவத்தை நிரப்ப வரியைத் தட்டவும்.',
   },
 };
 window.KASSIST_TA_NAMES = {

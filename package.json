@@ -4,10 +4,10 @@
   "private": true,
   "description": "Festive Retail Operations & Nearby Supplier Procurement Platform (K-Assist) — monorepo foundation (Task 1: T-010..T-014)",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22.5.0" },
   "workspaces": ["apps/*", "services/*"],
   "scripts": {
-    "test": "node --test services/api/test apps/mobile/test apps/admin/test && node scripts/check-migrations.mjs",
+    "test": "node --test \"services/api/test/*.test.mjs\" \"apps/mobile/test/*.test.mjs\" \"apps/admin/test/*.test.mjs\" && node scripts/check-migrations.mjs",
     "check:migrations": "node scripts/check-migrations.mjs",
     "serve:mobile": "node apps/mobile/src/serve.mjs",
     "serve:admin": "node apps/admin/src/serve.mjs"

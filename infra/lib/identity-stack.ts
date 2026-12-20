@@ -168,6 +168,63 @@ export class KassistIdentityStack extends cdk.Stack {
     };
     }
 
+    // --- Production pool, demo-auth variant (no SMS) ---
+    // Separate pool/client for signed release builds: production app
+    // installs authenticate here while dev keeps the original pool above.
+    // Identical demo settings (USER_PASSWORD_AUTH behind the demo OTP
+    // screen, seeded demo users, no SMS configuration at all). Opt-in:
+    //   --context prodPool=true  (always deploy with --context demoAuth=true
+    //   exactly as the dev stack was deployed, so the dev pool is untouched)
+    // Real SMS OTP remains the EUM path in the block above once the
+    // operator-supplied DLT/EUMS values exist.
+    const prodPoolRaw = this.node.tryGetContext('prodPool');
+    const prodPool = prodPoolRaw === true || prodPoolRaw === 'true';
+    if (prodPool) {
+      const prodBusinessPool = new cognito.UserPool(this, 'ProdBusinessPool', {
+        userPoolName: 'kassist-business-prod',
+        selfSignUpEnabled: true,
+        signInAliases: { phone: true },
+        mfa: cognito.Mfa.OFF,
+        enableSmsRole: false,
+        passwordPolicy: { minLength: 8, requireSymbols: false },
+        accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
+        autoVerify: {},
+        deletionProtection: true,
+        removalPolicy: cdk.RemovalPolicy.RETAIN,
+        customAttributes: {
+          account_type: new cognito.StringAttribute({ mutable: true, minLen: 1, maxLen: 16 }),
+          primary_shop_id: new cognito.StringAttribute({ mutable: true, maxLen: 64 }),
+        },
+      });
+      const prodMobileClient = prodBusinessPool.addClient('ProdMobileClient', {
+        userPoolClientName: 'kassist-business-prod-mobile',
+        authFlows: { user: true, userSrp: true, userPassword: true },
+        accessTokenValidity: cdk.Duration.minutes(60),
+        idTokenValidity: cdk.Duration.minutes(60),
+        refreshTokenValidity: cdk.Duration.days(30),
+      });
+      const prodClientCfn = prodMobileClient.node.defaultChild as cognito.CfnUserPoolClient;
+      prodClientCfn.allowedOAuthFlowsUserPoolClient = false;
+      prodClientCfn.allowedOAuthFlows = undefined;
+      prodClientCfn.allowedOAuthScopes = undefined;
+      prodClientCfn.callbackUrLs = undefined;
+      new cognito.UserPoolGroup(this, 'ProdRetailerGroup', {
+        userPool: prodBusinessPool, groupName: 'retailers', precedence: 10,
+        description: 'Retailer (shopkeeper) accounts — coarse hint only; Aurora memberships authorise',
+      });
+      new cognito.UserPoolGroup(this, 'ProdSupplierGroup', {
+        userPool: prodBusinessPool, groupName: 'suppliers', precedence: 20,
+        description: 'Supplier/wholesaler accounts — coarse hint only',
+      });
+      new cognito.UserPoolGroup(this, 'ProdStaffGroup', {
+        userPool: prodBusinessPool, groupName: 'staff', precedence: 30,
+        description: 'Store staff accounts — shop permissions live in Aurora shop_memberships',
+      });
+      new cdk.CfnOutput(this, 'ProdUserPoolId', { value: prodBusinessPool.userPoolId });
+      new cdk.CfnOutput(this, 'ProdUserPoolArn', { value: prodBusinessPool.userPoolArn });
+      new cdk.CfnOutput(this, 'ProdMobileClientId', { value: prodMobileClient.userPoolClientId });
+    }
+
     new cdk.CfnOutput(this, 'BusinessUserPoolId', { value: this.businessPool.userPoolId });
     new cdk.CfnOutput(this, 'BusinessUserPoolArn', { value: this.businessPool.userPoolArn });
     if (this.businessEumsSmsRole) {

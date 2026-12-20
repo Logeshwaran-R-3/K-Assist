@@ -198,3 +198,29 @@ test('clients, groups and outputs are preserved (Business only)', () => {
     assert.ok(template.Outputs?.[output], `output ${output} must exist`);
   }
 });
+
+test('prodPool variant: second demo-mode pool + client with password flow, no SMS config; dev pool untouched', () => {
+  const outdir = fs.mkdtempSync(path.join(__dirname, '.tmp-cdk-out-'));
+  try {
+    const app = new cdk.App({ context: { stage: 'dev', demoAuth: 'true', prodPool: 'true' }, outdir });
+    const stack = new KassistIdentityStack(app, 'KassistIdentity-dev');
+    const t: any = Template.fromStack(stack).toJSON();
+    const [, prodPool] = poolByName(t, 'kassist-business-prod');
+    assert.equal(prodPool.Properties.SmsConfiguration, undefined, 'prod demo pool must carry no SmsConfiguration (no SMS path)');
+    assert.equal(prodPool.Properties.MfaConfiguration, 'OFF');
+    const clients = resourcesOf(t, 'AWS::Cognito::UserPoolClient').map(([, r]) => r.Properties);
+    const prodClient = clients.find((c: any) => c.ClientName === 'kassist-business-prod-mobile');
+    assert.ok(prodClient, 'prod mobile client must exist');
+    assert.ok(prodClient.ExplicitAuthFlows.includes('ALLOW_USER_PASSWORD_AUTH'), 'demo sign-in behind the OTP screen needs USER_PASSWORD_AUTH');
+    assert.notEqual(prodClient.GenerateSecret, true, 'mobile client must be public (no secret)');
+    for (const output of ['ProdUserPoolId', 'ProdMobileClientId', 'BusinessUserPoolId', 'BusinessMobileClientId']) {
+      assert.ok(t.Outputs?.[output], `output ${output} must exist with prodPool on`);
+    }
+    const groupNames = resourcesOf(t, 'AWS::Cognito::UserPoolGroup')
+      .map(([, r]) => r.Properties.GroupName)
+      .sort();
+    assert.deepEqual(groupNames, ['retailers', 'retailers', 'staff', 'staff', 'suppliers', 'suppliers']);
+  } finally {
+    fs.rmSync(outdir, { recursive: true, force: true });
+  }
+});

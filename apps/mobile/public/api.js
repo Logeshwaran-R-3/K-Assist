@@ -330,6 +330,15 @@
         confidence: l.resolution === 'Resolved' ? 0.93 : 0.52,
       }));
     },
+    // Audio upload for the server Transcribe path (T-AWS-09 consumer:
+    // audio/{shopId}/{draftId}/ -> batch Transcribe ta-IN/en-IN). The
+    // presign Lambda is deployed but has no API route yet, and job
+    // completion delivery is T-060/T-061 pending, so uploads are parked
+    // here until Session A wires the presign route; device STT carries
+    // the Sell flow meanwhile. Same {skipped} shape as push.registerToken.
+    async uploadAudio(_blob, _meta = {}) {
+      return { skipped: true };
+    },
   };
 
   // OCR provider (T-071 client): Session A's batch endpoint is not published

@@ -36,18 +36,24 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          # 22+ required: aurora-fake tests use node:sqlite (added in 22.5).
+          node-version: "22"
 
       - name: Unit and contract tests
         run: npm test
 
-      - name: Apply T-011 migration on empty Postgres
+      - name: Apply database migrations on empty Postgres
         env:
           PGPASSWORD: kassist_ci
         run: |
-          psql -h localhost -U kassist -d kassist_ci \
-            -v ON_ERROR_STOP=1 \
-            -f db/migrations/0001_init.up.sql
+          for f in db/migrations/0001_init.up.sql \
+                   db/migrations/0002_gstin_registry.up.sql \
+                   db/migrations/0003_aurora_persistence.up.sql \
+                   db/migrations/0004_push_tokens.up.sql; do
+            psql -h localhost -U kassist -d kassist_ci \
+              -v ON_ERROR_STOP=1 \
+              -f "$f"
+          done
 
           psql -h localhost -U kassist -d kassist_ci \
             -v ON_ERROR_STOP=1 \
@@ -59,10 +65,13 @@ jobs:
 
       - name: Secret scan
         run: |
-          if git ls-files | xargs grep -lE \
+          # Exclude this workflow file: the pattern text itself matches.
+          hits=$(git ls-files | grep -v '^\.github/workflows/ci\.yml$' | xargs grep -lE \
             "(AKIA[0-9A-Z]{16}|BEGIN (RSA )?PRIVATE KEY|aws_secret_access_key\s*=\s*[^[:space:]][^[:space:]]+)" \
-            2>/dev/null; then
-            echo "Possible secret committed — failing CI"
+            2>/dev/null || true)
+          if [ -n "$hits" ]; then
+            echo "Possible secret committed — failing CI:"
+            echo "$hits"
             exit 1
           fi
 

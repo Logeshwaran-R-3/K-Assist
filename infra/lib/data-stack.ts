@@ -28,9 +28,14 @@ export class KassistDataStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
+    const stage = this.node.tryGetContext('stage') ?? 'dev';
+    const isDev = stage === 'dev';
+
     this.kmsKey = new kms.Key(this, 'KassistKey', {
       enableKeyRotation: true,
-      alias: 'alias/kassist',
+      // Stage-scoped alias: alias names are account-global, so a second
+      // stage stack would collide on a fixed 'alias/kassist'.
+      alias: `alias/kassist-${stage}`,
       description: 'K-Assist customer-managed KMS key (S3 SSE + Aurora, SDD §24)',
     });
 
@@ -65,9 +70,6 @@ export class KassistDataStack extends cdk.Stack {
         { id: 'AbortIncompleteMultipart', abortIncompleteMultipartUploadAfter: cdk.Duration.days(1) },
       ],
     });
-
-    const stage = this.node.tryGetContext('stage') ?? 'dev';
-    const isDev = stage === 'dev';
 
     // Minimal VPC for the cluster subnet group: isolated private subnets, no
     // NAT gateway (Data API is HTTPS; Lambda access pattern lands in T-AWS-06).

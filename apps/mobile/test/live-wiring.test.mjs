@@ -69,6 +69,15 @@ test('voice.draft: live maps Session A lines to client shape; demo returns null'
   assert.equal(await demo.API.voice.draft('two atta'), null, 'demo draft falls back to local parser');
 });
 
+test('voice STT: uploadAudio parked until presign route lands; Sell wires device STT -> draft -> form', async () => {
+  const { API } = loadApi({});
+  assert.equal((await API.voice.uploadAudio(new Blob(['x']), { draftId: 'd1' })).skipped, true);
+  for (const needle of ['SpeechRecognition', 'webkitSpeechRecognition', 'ta-IN', "'en-IN'", 'MediaRecorder', 'getUserMedia', 'API.voice.draft', 'normalizeTamilNumbers', 'parseVoiceLocal', 'data-voice-line', 'rec.onresult', 'rec.onerror', 'x_listening'])
+    assert.ok(APP_SRC.includes(needle), `missing STT wiring: ${needle}`);
+  // Tamil-script number words normalize before the server draft parse.
+  assert.ok(APP_SRC.includes("['இரண்டு', '2']") && APP_SRC.includes("['கிலோ', 'kg']"), 'Tamil number/unit normalization missing');
+});
+
 test('ocr.extractBatch: demo mock contract; live 404 falls back to mock', async () => {
   const demo = loadApi({ config: DEMO_CFG });
   const d = await demo.API.ocr.extractBatch({ purpose: 'Purchase' });
