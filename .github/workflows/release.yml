@@ -42,8 +42,16 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Android SDK (preinstalled on runner)
+        # android-actions/setup-android@v3 installs the legacy `tools`
+        # package, which current sdkmanager/cmdline-tools no longer ship;
+        # use the runner's preinstalled SDK directly instead.
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f | head -1)"
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+          echo "sdk.dir=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}" > apps/mobile/android/local.properties
 
       - name: Install mobile deps
         working-directory: apps/mobile
