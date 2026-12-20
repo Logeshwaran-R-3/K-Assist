@@ -53,8 +53,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
           echo "sdk.dir=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}" > apps/mobile/android/local.properties
 
-      - name: Install mobile deps
-        working-directory: apps/mobile
+      - name: Install workspace deps
         run: npm ci
 
       - name: Sync web assets with production config
