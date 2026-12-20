@@ -11,12 +11,18 @@ name: Release (signed Android)
 #   ANDROID_KEYSTORE_PASSWORD store password
 #   ANDROID_KEY_ALIAS         key alias inside the keystore
 #   ANDROID_KEY_PASSWORD      key password
+#   DEMO_PASSWORD             seeded demo-user password (baked demo login,
+#                             operator-accepted risk 2026-12-20; see below)
 # Required environment variables (same production environment):
 #   PROD_API_BASE_URL         e.g. https://<api-id>.execute-api.ap-south-1.amazonaws.com/dev/
 #   PROD_API_PREFIX           '' for stage-root APIs (current dev shape) or '/api/v1'
 #   PROD_COGNITO_POOL_ID      production Business user pool id
 #   PROD_COGNITO_CLIENT_ID    production mobile client id
-# Optional: PROD_AWS_REGION (default ap-south-1). Demo auth is never enabled here.
+# Optional: PROD_AWS_REGION (default ap-south-1).
+# Demo login IS enabled in this signed build on purpose (operator request
+# 2026-12-20): KASSIST_DEMO_AUTH=1 + DEMO_PASSWORD activate the seeded demo
+# users behind the 123456 OTP screen. release-check enforces this stays a
+# deliberate, flagged choice (KASSIST_ALLOW_DEMO_AUTH=1).
 on:
   workflow_dispatch:
 
@@ -65,9 +71,14 @@ jobs:
           KASSIST_COGNITO_BUSINESS_POOL_ID: ${{ vars.PROD_COGNITO_POOL_ID }}
           KASSIST_COGNITO_CLIENT_ID: ${{ vars.PROD_COGNITO_CLIENT_ID }}
           KASSIST_AWS_REGION: ${{ vars.PROD_AWS_REGION || 'ap-south-1' }}
+          KASSIST_DEMO_AUTH: "1"
+          KASSIST_DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
         run: |
           if [ -z "$KASSIST_API_BASE_URL" ]; then
             echo "PROD_API_BASE_URL variable is not set"; exit 1;
+          fi
+          if [ -z "$KASSIST_DEMO_PASSWORD" ]; then
+            echo "DEMO_PASSWORD secret is not set"; exit 1;
           fi
           node scripts/android-sync.mjs
 
@@ -87,6 +98,7 @@ jobs:
           KASSIST_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KASSIST_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KASSIST_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KASSIST_ALLOW_DEMO_AUTH: "1"
         run: node scripts/release-check.mjs
 
       - name: Build signed release (AAB + APK)

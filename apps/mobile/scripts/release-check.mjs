@@ -45,15 +45,25 @@ for (const rel of [
 }
 
 // --- Dev-only config must not ship in release --------------------------------
+// Deliberate exception: KASSIST_ALLOW_DEMO_AUTH=1 (set only by the release
+// workflow's demo-login build; operator-accepted risk, 2026-12-20) downgrades
+// these failures to a loud warning. Without it the gate stays hard.
+const demoAllowed = process.env.KASSIST_ALLOW_DEMO_AUTH === '1';
+if (demoAllowed) warn('KASSIST_ALLOW_DEMO_AUTH=1 — demo login deliberately enabled in this release build');
 for (const [label, p] of [
   ['source config', join(mobileRoot, 'public', 'config.js')],
   ['built assets config', join(androidRoot, 'app', 'src', 'main', 'assets', 'public', 'config.js')],
 ]) {
   if (!existsSync(p)) { warn(`${label} not found (${p})`); continue; }
   const cfg = read(p);
-  if (/"demoAuth"\s*:\s*true/.test(cfg)) fail(`${label} has demoAuth=true — re-sync with production env before release`);
-  else ok(`${label} demoAuth off/absent`);
-  if (/"demoPassword"/.test(cfg)) fail(`${label} contains a demoPassword`);
+  if (/"demoAuth"\s*:\s*true/.test(cfg)) {
+    if (demoAllowed) warn(`${label} has demoAuth=true (allowed by KASSIST_ALLOW_DEMO_AUTH=1)`);
+    else fail(`${label} has demoAuth=true — re-sync with production env before release`);
+  } else ok(`${label} demoAuth off/absent`);
+  if (/"demoPassword"/.test(cfg)) {
+    if (demoAllowed) warn(`${label} contains a demoPassword (allowed by KASSIST_ALLOW_DEMO_AUTH=1)`);
+    else fail(`${label} contains a demoPassword`);
+  }
 }
 
 // --- Signing readiness (env presence + file existence only) ------------------
