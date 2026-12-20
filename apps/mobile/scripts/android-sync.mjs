@@ -12,18 +12,19 @@ import { fileURLToPath } from 'node:url';
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+const envTrim = (v) => (v ?? '').trim();
 const cfg = {
-  apiBaseUrl: process.env.KASSIST_API_BASE_URL ?? '',
+  apiBaseUrl: envTrim(process.env.KASSIST_API_BASE_URL),
   // Batch 3 dev builds: KASSIST_API_PREFIX='' for the stage-root API GW
   // (always emitted so an explicit empty prefix survives shells that
   // cannot hold empty env vars);  KASSIST_DEMO_AUTH=1 + KASSIST_DEMO_PASSWORD
   // enable seeded demo login.
-  apiPrefix: process.env.KASSIST_API_PREFIX ?? '/api/v1',
+  apiPrefix: process.env.KASSIST_API_PREFIX == null ? '/api/v1' : envTrim(process.env.KASSIST_API_PREFIX),
   ...(process.env.KASSIST_DEMO_AUTH === '1' ? { demoAuth: true, demoPassword: process.env.KASSIST_DEMO_PASSWORD ?? '' } : {}),
-  region: process.env.KASSIST_AWS_REGION ?? 'ap-south-1',
+  region: envTrim(process.env.KASSIST_AWS_REGION) || 'ap-south-1',
   cognito: {
-    businessPoolId: process.env.KASSIST_COGNITO_BUSINESS_POOL_ID ?? '',
-    businessClientId: process.env.KASSIST_COGNITO_CLIENT_ID ?? '',
+    businessPoolId: envTrim(process.env.KASSIST_COGNITO_BUSINESS_POOL_ID),
+    businessClientId: envTrim(process.env.KASSIST_COGNITO_CLIENT_ID),
   },
 };
 writeFileSync(join(appRoot, 'public', 'config.js'),
@@ -38,11 +39,21 @@ const vendor = [
   ['@capacitor/network/dist/plugin.js', 'capacitor-network.js'],
   ['@capacitor/push-notifications/dist/plugin.js', 'capacitor-push-notifications.js'],
 ];
+// Dependencies may be installed standalone in apps/mobile/node_modules or
+// hoisted to the workspace-root node_modules (npm workspaces `npm ci`).
+const nmCandidates = [join(appRoot, 'node_modules'), join(appRoot, '..', '..', 'node_modules')];
+const findPkgFile = (rel) => {
+  for (const base of nmCandidates) {
+    const p = join(base, ...rel.split('/'));
+    if (existsSync(p)) return p;
+  }
+  return join(nmCandidates[0], ...rel.split('/'));
+};
 const vendorDir = join(appRoot, 'public', 'vendor');
 mkdirSync(vendorDir, { recursive: true });
 for (const [src, dest] of vendor) {
-  const from = join(appRoot, 'node_modules', ...src.split('/'));
-  if (!existsSync(from)) { console.error(`Missing ${from} — run: npm install (in apps/mobile)`); process.exit(1); }
+  const from = findPkgFile(src);
+  if (!existsSync(from)) { console.error(`Missing ${from} — run: npm install (workspace root or apps/mobile)`); process.exit(1); }
   copyFileSync(from, join(vendorDir, dest));
 }
 console.log(`vendor/: ${vendor.length} Capacitor UMD builds staged`);
@@ -51,7 +62,7 @@ const capHome = join(appRoot, '.capacitor-home');
 mkdirSync(capHome, { recursive: true });
 // Invoke the CLI JS directly with node (spawning .cmd shims needs a shell on
 // Windows and trips Node's CVE-2024-27980 restrictions).
-const cliBin = join(appRoot, 'node_modules', '@capacitor', 'cli', 'bin', 'capacitor');
+const cliBin = findPkgFile('@capacitor/cli/bin/capacitor');
 const run = spawnSync(process.execPath, [cliBin, 'sync', 'android'], {
   cwd: appRoot, stdio: 'inherit',
   env: { ...process.env, APPDATA: capHome },
