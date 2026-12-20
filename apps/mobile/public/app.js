@@ -225,6 +225,8 @@
   // accounts on a shared device. Called on every sign-in and on logout;
   // server /me (when live) then re-establishes the real role + shop.
   function resetIdentityState() {
+    closePopup(); // stale sheets from the previous account must not survive sign-out/sign-in
+    S.ui.popup = null; S.ui.selectedOrder = null; S.ui.selectedRequest = null;
     const seed = window.KASSIST_SEED();
     S.role = seed.role; S.roleFromServer = false;
     S.shop = seed.shop; S.supplier = seed.supplier;

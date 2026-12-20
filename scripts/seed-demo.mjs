@@ -267,6 +267,26 @@ async function bindAndStock(session, shopId, qtyField, shopTag, byKey) {
   }
 }
 
+// Voice aliases so spoken Tamil/romanised names resolve server-side
+// (e.g. 'rendu thuvaram paruppu' -> Toor Dal). Idempotent: skip when the
+// alias already resolves to the same variant.
+const SEED_ALIASES = [
+  ['toor', 'thuvaram paruppu'],
+  ['oil', 'sunflower oil'],
+  ['rice', 'ponni arisi'],
+];
+async function ensureAliases(session, byKey) {
+  summary.aliases = [];
+  for (const [key, alias] of SEED_ALIASES) {
+    const variantId = byKey[key];
+    if (!variantId) continue;
+    const res = await api(session, 'POST', '/catalogue/resolve', { body: { text: alias } });
+    if (res.variant?.variantId === variantId) { summary.aliases.push({ key, alias, status: 'exists' }); continue; }
+    await post(session, '/catalogue/aliases', { variantId, alias, language: 'en' }, `seed-demo:alias:${key}:${alias.replace(/\s+/g, '-')}`);
+    summary.aliases.push({ key, alias, status: 'created' });
+  }
+}
+
 async function seedSupplierPresence(supplierSession, supplierShopId, byKey) {
   // Stable idempotency key: exact re-runs replay instead of stacking areas.
   await post(supplierSession, '/supplier/service-area',
@@ -399,6 +419,9 @@ async function main() {
   const byKey = await ensureCatalogue(retailerSession, retailerShopId);
   summary.catalogue.variants = Object.fromEntries(SEED_ITEMS.map((i) => [i.key, byKey[i.key]]));
   summary.catalogue.variantCount = Object.keys(byKey).length;
+
+  step = 'ensure voice aliases';
+  await ensureAliases(retailerSession, byKey);
 
   step = 'bind + stock retailer shop';
   await bindAndStock(retailerSession, retailerShopId, 'retailerQty', 'retailer', byKey);
